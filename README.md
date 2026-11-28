@@ -9,6 +9,15 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.4: a cleaner, calmer look
+
+A cleaner, calmer look matching Hallow Hub: the main pages are text tabs along the top (Connection, Servers, Split tunnel, Gaming,
+Kill switch, Threat protection), the rest (Auto-connect, Home, Account, NordLynx, Fix my connection, Check for updates) are in the
+"..." menu and Settings is behind the gear. Whether you're connected is always in the top bar, and the Connection page has one big
+Connect / Disconnect in your accent colour. Cards without outlines, rounded corners, quiet secondary buttons, round switches and
+slim scroll bars, in light and dark. On a narrow window the tabs that don't fit move into the "..." menu. Nothing else changed:
+connecting, the kill switch, Threat protection, their defaults, the pipe and status.json work exactly as in 1.3.
+
 ## New in 1.3: Threat protection, with no driver
 
 NordVPN's own Threat Protection blocks ads, trackers and malware sites with drivers inside Windows. Hallow VPN's new

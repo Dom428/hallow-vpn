@@ -28,7 +28,7 @@ namespace HallowVPN
             foreach (var b in below) sp.Children.Add(b);
             d.Children.Add(sp);
             var card = Ui.Card(d, 16); card.Margin = new Thickness(0, 0, 0, 10);
-            if (status == "fail") card.BorderBrush = Ui.R("Red"); else if (status == "ok") card.BorderBrush = Ui.R("LineDim");
+            if (status == "fail") card.BorderBrush = Ui.R("Red");   // 1.4: only a failed step gets an outline
             return card;
         }
 
@@ -91,7 +91,7 @@ namespace HallowVPN
             {
                 status = ready ? "pending" : "pending";
                 text = ready ? "Connects to the fastest Nord server and says whether it worked." : "Do steps 1 and 2 first.";
-                var t = Ui.Btn("Test connection to Fastest", () => Act(c.StartSetupTest()), true); t.IsEnabled = ready && c.Home.Current == null; t.HorizontalAlignment = HorizontalAlignment.Left; under.Add(t);
+                var t = Ui.Btn("Test connection to Fastest", () => Act(c.StartSetupTest()), ready && c.Home.Current == null); t.IsEnabled = ready && c.Home.Current == null; t.HorizontalAlignment = HorizontalAlignment.Left; under.Add(t);
             }
             sp.Children.Add(Step(status, "3  Test connection", text, under.ToArray()));
             sp.Children.Add(Ui.Muted("Everything but step 2 works without admin. Nothing is sent anywhere except to Nord.", 11.5));
@@ -178,7 +178,7 @@ namespace HallowVPN
             hSlowText = Ui.T("", 12.5, false, Ui.R("Text"));
             var sw = Ui.Btn("Switch to the fastest", () => Act(c.Connect(new Target { Kind = "fastest" }, true))); sw.Margin = new Thickness(12, 0, 0, 0);
             var d = new DockPanel(); DockPanel.SetDock(sw, Dock.Right); d.Children.Add(sw); hSlowText.VerticalAlignment = VerticalAlignment.Center; d.Children.Add(hSlowText);
-            hSlow = new Border { Background = Ui.R("AmberBg"), BorderBrush = Ui.R("Amber"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(2), Padding = new Thickness(10, 6, 8, 6), Margin = new Thickness(0, 8, 0, 0), Child = d };
+            hSlow = new Border { Background = Ui.R("AmberBg"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6, 8, 6), Margin = new Thickness(0, 8, 0, 0), Child = d };
             sp.Children.Add(hSlow);
             UpdateHealth();
             return sp;

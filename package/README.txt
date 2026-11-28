@@ -49,6 +49,11 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.4 - A CLEANER, CALMER LOOK
+- A cleaner, calmer look matching Hallow Hub: the main pages are text tabs along the top, the rest are in the "..." menu,
+  Settings is behind the gear, and whether you're connected is always in the top bar. One big Connect / Disconnect.
+- Nothing else changed: connecting, the kill switch, Threat protection and their defaults work exactly as before.
+
 WHAT'S NEW IN 1.3 - THREAT PROTECTION, WITH NO DRIVER
 - A new Threat protection page: while connected, block ads, trackers and malware sites in every app (AdGuard DNS) or malware only (Quad9) - with no driver and no admin. Off (NordVPN's DNS) by default.
 - Lookups stay inside the VPN tunnel; the kill switch and leak test work as before.

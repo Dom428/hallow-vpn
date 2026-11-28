@@ -1,5 +1,6 @@
-﻿// Hallow VPN main window: the page list on the left (Connection, Servers, Split tunnel, Gaming, Kill switch, Home, Account,
-// Settings), the open page, and a status line. Pages are rebuilt when the Controller says something changed.
+﻿// Hallow VPN main window: a top bar (the main pages as text tabs - Connection, Servers, Split tunnel, Gaming, Kill switch, Threat
+// protection; the others in the "..." menu; Settings behind the gear), the open page, and a status line. Pages are rebuilt when the
+// Controller says something changed.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -61,47 +62,107 @@ namespace HallowVPN
         }
         bool Typing() { var f = System.Windows.Input.Keyboard.FocusedElement as DependencyObject; return (f is TextBox || f is PasswordBox) && IsKeyboardFocusWithin && (page == "split" || page == "account" || page == "gaming" || page == "servers" || page == "setup" || page == "auto"); }
 
+        // 1.4 (the Hallow Hub look): a top bar with the main pages as text tabs, the rest in the "..." menu, Settings behind the gear;
+        // the open page; a slim status line. Every page is still one click (or two) away and keeps its name for the pipe / Hub.
+        public static readonly string[] TabPages = { "connect", "servers", "split", "gaming", "killswitch", "protection" };
+        static readonly string[] MorePages = { "setup", "auto", "home", "account", "nordlynx", "fix" };
+        Grid tabHost; StackPanel tabRow; Button moreBtn, gearBtn, stateBtn;
         public void Rebuild()
         {
             Ui.Restyle(this); Ui.TitleBar(this);
-            var root = new Grid();
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(212) });
-            root.ColumnDefinitions.Add(new ColumnDefinition());
-            var side = new DockPanel { Background = Ui.R("Side"), LastChildFill = false };
-            var head = new StackPanel { Margin = new Thickness(16, 18, 16, 18) };
-            head.Children.Add(Ui.Header("VPN", 18));
-            head.Children.Add(Ui.Muted("NordVPN, the Hallow way", 11.5, 0));
-            DockPanel.SetDock(head, Dock.Top); side.Children.Add(head);
+            var root = new DockPanel();
+            // ---- the top bar
+            var top = new Grid { Height = 56 };
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            top.ColumnDefinitions.Add(new ColumnDefinition());
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var logo = Ui.Header("VPN", 15); logo.Margin = new Thickness(20, 0, 18, 0); logo.VerticalAlignment = VerticalAlignment.Center;
+            top.Children.Add(logo);
             nav.Clear();
-            foreach (var p in Pages)
+            tabRow = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var id in TabPages)
             {
-                var id = p[0];
-                if (id == "setup" && c.S.SetupDone && page != "setup") continue;
-                var b = new Button { Style = Ui.S("Nav"), Content = Icons.WithText(p[2], p[1], 14, Ui.R("Text")), Margin = new Thickness(8, 0, 8, 0) };
-                b.Click += (s, e) => Show(id);
-                DockPanel.SetDock(b, Dock.Top); side.Children.Add(b); nav[id] = b;
+                var p = Pages.First(x => x[0] == id); var pid = id;
+                var b = new Button { Style = Ui.S("Tab"), Content = p[1].ToUpperInvariant(), ToolTip = p[1] };
+                b.Click += (s, e) => Show(pid);
+                tabRow.Children.Add(b); nav[id] = b;
             }
-            var foot = new StackPanel { Margin = new Thickness(16, 0, 16, 14) };
-            updateBtn = Ui.Btn("Update", () => c.InstallUpdate(), true); updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible; updateBtn.HorizontalAlignment = HorizontalAlignment.Left; updateBtn.Margin = new Thickness(0, 0, 0, 10);
+            tabHost = new Grid { ClipToBounds = true }; tabHost.Children.Add(tabRow); Grid.SetColumn(tabHost, 1); top.Children.Add(tabHost);
+            tabHost.SizeChanged += (s, e) => FitTabs();
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 14, 0) };
+            updateBtn = Ui.Btn("Update", () => c.InstallUpdate()); updateBtn.Margin = new Thickness(0, 0, 8, 0);
+            updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible;
             if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + c.PendingUpdate.Version.ToString(2);
-            foot.Children.Add(updateBtn);
-            foot.Children.Add(Ui.Muted("v" + Program.Version + " · IKEv2 + NordLynx", 11, 0));
-            DockPanel.SetDock(foot, Dock.Bottom); side.Children.Add(foot);
-            root.Children.Add(side);
-            root.Children.Add(new Border { Width = 1, Background = Ui.R("Line"), HorizontalAlignment = HorizontalAlignment.Right });
-
-            var right = new DockPanel(); Grid.SetColumn(right, 1);
-            var bar = new DockPanel { Background = Ui.R("Side"), Height = 28 };
-            meter = new TextBlock { FontFamily = Ui.Mono, FontSize = 11, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+            right.Children.Add(updateBtn);
+            // the connection at a glance, on every page (click: the Connection page)
+            stateBtn = new Button { Style = Ui.S("Ghost"), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Open the Connection page" };
+            stateBtn.Click += (s, e) => Show("connect");
+            right.Children.Add(stateBtn);
+            moreBtn = new Button { Style = Ui.S("Ghost"), Content = Dots(), Padding = new Thickness(10, 9, 10, 9), ToolTip = "More: " + string.Join(", ", MorePages.Where(x => x != "setup").Select(x => Pages.First(p => p[0] == x)[1])) };
+            moreBtn.Click += (s, e) => OpenMore();
+            right.Children.Add(moreBtn);
+            gearBtn = new Button { Style = Ui.S("Ghost"), Content = Icons.Make("gear", 15, Ui.R("TextSoft")), Padding = new Thickness(9, 8, 9, 8), ToolTip = "Settings" };
+            gearBtn.Click += (s, e) => Show("settings");
+            right.Children.Add(gearBtn);
+            Grid.SetColumn(right, 2); top.Children.Add(right);
+            var topWrap = new Border { Child = top, BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1) };
+            DockPanel.SetDock(topWrap, Dock.Top); root.Children.Add(topWrap);
+            // ---- the status line
+            var bar = new DockPanel { Height = 30 };
+            meter = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 20, 0) };
             DockPanel.SetDock(meter, Dock.Right); bar.Children.Add(meter);
-            sayText = new TextBlock { FontSize = 12, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            sayText = new TextBlock { FontSize = 11.5, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             bar.Children.Add(sayText);
-            var barWrap = new Border { BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bar };
-            DockPanel.SetDock(barWrap, Dock.Bottom); right.Children.Add(barWrap);
-            content = new Border(); right.Children.Add(content);
-            root.Children.Add(right);
+            var barWrap = new Border { BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bar };
+            DockPanel.SetDock(barWrap, Dock.Bottom); root.Children.Add(barWrap);
+            content = new Border(); root.Children.Add(content);
             Content = root;
             Show(page);
+        }
+        // three dots for the "..." button
+        static FrameworkElement Dots()
+        {
+            var g = new GeometryGroup();
+            for (int i = 0; i < 3; i++) g.Children.Add(new EllipseGeometry(new Point(2 + i * 6, 2), 1.7, 1.7));
+            return new System.Windows.Shapes.Path { Data = g, Fill = Ui.R("TextSoft"), Width = 16, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+        }
+        // a narrow window: the tabs that don't fit move into the "..." menu (nothing is cut off)
+        readonly List<string> hiddenTabs = new List<string>();
+        void FitTabs()
+        {
+            if (tabRow == null || tabHost == null) return;
+            foreach (UIElement b in tabRow.Children) b.Visibility = Visibility.Visible;
+            tabRow.Measure(new Size(double.PositiveInfinity, 56));
+            double room = tabHost.ActualWidth, used = 0; hiddenTabs.Clear();
+            for (int i = 0; i < tabRow.Children.Count; i++)
+            {
+                var b = (FrameworkElement)tabRow.Children[i]; used += b.DesiredSize.Width;
+                if (used > room + 0.5 && i > 0) { b.Visibility = Visibility.Collapsed; hiddenTabs.Add(TabPages[i]); }
+            }
+            MarkOpen();
+        }
+        void OpenMore()
+        {
+            var m = new ContextMenu { PlacementTarget = moreBtn, Placement = PlacementMode.Bottom, HorizontalOffset = -150 };
+            Action<string> add = id =>
+            {
+                var p = Pages.First(x => x[0] == id);
+                var mi = new MenuItem { Header = p[1], Icon = Icons.Make(p[2], 13, Ui.R("TextSoft")), IsChecked = page == id };
+                mi.Click += (s, e) => Show(id); m.Items.Add(mi);
+            };
+            foreach (var id in hiddenTabs) add(id);
+            if (hiddenTabs.Count > 0) m.Items.Add(new Separator());
+            foreach (var id in MorePages) if (id != "setup" || !c.S.SetupDone || page == "setup") add(id);
+            m.Items.Add(new Separator());
+            var upd = new MenuItem { Header = "Check for updates", Icon = Icons.Make("arrows-rotate", 13, Ui.R("TextSoft")) }; upd.Click += (s, e) => c.CheckForUpdate(true); m.Items.Add(upd);
+            m.IsOpen = true;
+        }
+        // the open page: its tab underlined, or the "..." / gear button lit
+        void MarkOpen()
+        {
+            foreach (var kv in nav) kv.Value.Tag = kv.Key == page ? "on" : null;
+            if (moreBtn != null) moreBtn.Tag = MorePages.Contains(page) || hiddenTabs.Contains(page) ? "on" : null;
+            if (gearBtn != null) gearBtn.Tag = page == "settings" ? "on" : null;
         }
         public void ShowUpdate(string label) { if (updateBtn == null) return; updateBtn.Content = label; updateBtn.Visibility = Visibility.Visible; }
         public void Say(string text)
@@ -113,7 +174,7 @@ namespace HallowVPN
         public void Show(string id)
         {
             page = PageId(id) ?? "connect";
-            foreach (var kv in nav) kv.Value.Tag = kv.Key == page ? "on" : null;
+            MarkOpen();
             if (page == "home" && !Snap.On) c.CheckHome();
             if (page == "killswitch" && !Snap.On) c.CheckAdminThings();
             BuildPage();
@@ -145,7 +206,17 @@ namespace HallowVPN
         {
             if (meter == null) return;
             var state = c.Phase == Phase.On ? "CONNECTED" + (c.Current != null ? " · " + c.Current.Short : "") : c.Phase == Phase.Connecting ? "CONNECTING" : c.Phase == Phase.Disconnecting ? "DISCONNECTING" : c.PausedForGame ? "PAUSED FOR GAME" : "NOT CONNECTED";
-            meter.Text = state + "   " + (c.Phase == Phase.On ? c.Proto : c.ProtoFor(false)) + "   kill switch " + (c.KillSwitchOn ? "on" : "off") + "   " + Split.Label(c.S.SplitMode).ToLowerInvariant();
+            meter.Text = (c.Phase == Phase.On ? c.Proto : c.ProtoFor(false)) + "  ·  kill switch " + (c.KillSwitchOn ? "on" : "off") + "  ·  " + Split.Label(c.S.SplitMode).ToLowerInvariant();
+            if (stateBtn != null)
+            {   // 1.4: the state in the top bar - a coloured dot and a word, on every page
+                var key = c.Phase == Phase.On ? "Green" : c.Phase == Phase.Off ? (c.PausedForGame ? "Lilac" : "Faint") : "Amber";
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(4.5), Background = Ui.R(key), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+                var word = c.Phase == Phase.On ? "Connected" : c.Phase == Phase.Connecting ? "Connecting…" : c.Phase == Phase.Disconnecting ? "Disconnecting…" : c.PausedForGame ? "Paused for game" : "Not connected";
+                row.Children.Add(new TextBlock { Text = word, FontWeight = FontWeights.SemiBold, Foreground = c.Phase == Phase.On ? Ui.R("Green") : Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center });
+                if (c.Phase == Phase.On && c.Current != null) row.Children.Add(new TextBlock { Text = " · " + c.Current.Short, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center });
+                stateBtn.Content = row; stateBtn.ToolTip = state.Substring(0, 1) + state.Substring(1).ToLowerInvariant() + " - open the Connection page";
+            }
         }
         TextBlock clock;
         public void TickClock() { if (clock != null && c.Since != null) clock.Text = Fmt.Span(c.Now() - c.Since.Value); }
@@ -163,12 +234,12 @@ namespace HallowVPN
         }
         static StackPanel PageBody(string title, string sub)
         {
-            var sp = new StackPanel { Margin = new Thickness(26, 20, 26, 24), Tag = "page" };
-            sp.Children.Add(Ui.T(title, 22, true, null, 2));
-            if (sub != null) sp.Children.Add(Ui.Muted(sub, 12.5, 16));
+            var sp = new StackPanel { Margin = new Thickness(32, 24, 32, 28), Tag = "page" };
+            sp.Children.Add(Ui.T(title, 22, true, null, 4));
+            if (sub != null) sp.Children.Add(Ui.Muted(sub, 12.5, 18)); else sp.Children.Add(new Border { Height = 12 });
             return sp;
         }
-        static TextBlock Section(string text) { var t = Ui.Caps(text, 11); t.Margin = new Thickness(0, 14, 0, 8); return t; }
+        static TextBlock Section(string text) { var t = Ui.Caps(text, 11); t.Margin = new Thickness(0, 22, 0, 10); return t; }
         static FrameworkElement KV(string k, FrameworkElement v)
         {
             var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
@@ -202,12 +273,14 @@ namespace HallowVPN
             var tt = Ui.T(title, 13.5, true); tt.Margin = new Thickness(10, 0, 0, 0); top.Children.Add(tt);
             sp.Children.Add(top);
             var m = Ui.Muted(text, 12); m.Margin = new Thickness(24, 3, 0, 0); sp.Children.Add(m);
-            var b = new Border { Child = sp, Background = Ui.R("Panel"), BorderBrush = on ? Ui.R("AccentBrush") : Ui.R("Line"), BorderThickness = new Thickness(on ? 2 : 1), CornerRadius = new CornerRadius(3), Padding = on ? new Thickness(13, 9, 13, 9) : new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 8), Cursor = System.Windows.Input.Cursors.Hand };
-            if (!on) { b.MouseEnter += (s, e) => b.BorderBrush = Ui.R("LilacDim"); b.MouseLeave += (s, e) => b.BorderBrush = Ui.R("Line"); }
+            // 1.4: a surface, no outline; the chosen one a step lighter with the accent edge
+            var b = new Border { Child = sp, Background = on ? Ui.R("PanelHi") : Ui.R("Panel"), BorderBrush = on ? Ui.R("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8), Cursor = System.Windows.Input.Cursors.Hand };
+            if (!on) { b.MouseEnter += (s, e) => b.Background = Ui.R("PanelHi"); b.MouseLeave += (s, e) => b.Background = Ui.R("Panel"); }
             b.MouseLeftButtonUp += (s, e) => pick();
             return b;
-        }        Button Go(string page, string label) { return Ui.Btn(label, () => Show(page)); }
-        static WrapPanel Wrap(params UIElement[] items) { var w = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) }; foreach (var i in items) w.Children.Add(i); return w; }
+        }
+        Button Go(string page, string label) { return Ui.Btn(label, () => Show(page)); }
+        static WrapPanel Wrap(params UIElement[] items) { var w = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; foreach (var i in items) w.Children.Add(i); return w; }
 
         // ================= Connection
         FrameworkElement ConnectPage()
@@ -222,7 +295,7 @@ namespace HallowVPN
             if (c.HasAccount && c.Phase == Phase.Off && c.ProtoFor(false) != Controller.ProtoWg && !winLogin)
             {
                 sp.Children.Add(Ui.Note("One-time step: Windows has to remember your Nord login itself (Nord's sign-in type only works that way). Click below - a Windows box opens in front of this window. Paste the same service username and password into it, keep \"Save\" ticked and click Connect. After that Hallow VPN connects, reconnects and auto-connects by itself. Windows keeps it encrypted for your Windows user.", "Amber", "AmberBg"));
-                var sign = Ui.Btn("Sign in through Windows (opens a Windows box)", () => { Say("Getting the \"Hallow VPN\" connection ready…"); c.RepairAsync("profile", e => { if (e != null) { Say(e); return; } Say(Ras.WindowsSignIn(WindowsVpn.Phonebook, () => Dispatcher.BeginInvoke(new Action(() => c.Poke()))) ?? "Windows' sign-in box is open in front of this window (if you don't see it, check the taskbar): paste the service username and password, tick Save (Me only), click Connect."); }); }, true);
+                var sign = Ui.Btn("Sign in through Windows (opens a Windows box)", () => { Say("Getting the \"Hallow VPN\" connection ready…"); c.RepairAsync("profile", e => { if (e != null) { Say(e); return; } Say(Ras.WindowsSignIn(WindowsVpn.Phonebook, () => Dispatcher.BeginInvoke(new Action(() => c.Poke()))) ?? "Windows' sign-in box is open in front of this window (if you don't see it, check the taskbar): paste the service username and password, tick Save (Me only), click Connect."); }); });
                 sp.Children.Add(Wrap(sign)); sp.Children.Add(new Border { Height = 10 });
             }
             else if (winLogin && c.Phase == Phase.Off) sp.Children.Add(Ui.Muted("Windows has your Nord login saved - Hallow VPN uses it to connect (IKEv2).", 12, 6));   // 1.2.6
@@ -245,7 +318,7 @@ namespace HallowVPN
             var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = Ui.R(color), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             head.Children.Add(dot);
             if (c.Phase == Phase.On && c.Current != null) { var ct = Ui.CountryTile(c.Current.Code, 22); ct.Margin = new Thickness(0, 0, 10, 0); head.Children.Add(ct); }
-            head.Children.Add(new TextBlock { Text = word, FontSize = 26, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Head, VerticalAlignment = VerticalAlignment.Center });
+            head.Children.Add(new TextBlock { Text = word, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = c.Phase == Phase.On ? Ui.R("Green") : Ui.R("Text"), VerticalAlignment = VerticalAlignment.Center });
             left.Children.Add(head);
             var subT = Ui.Muted(sub, 13, 12); subT.Margin = new Thickness(26, 2, 0, 12); left.Children.Add(subT);
             if (c.Phase == Phase.On)
@@ -262,27 +335,30 @@ namespace HallowVPN
                 left.Children.Add(g);
             }
             card.Children.Add(left);
-            var btns = new StackPanel { VerticalAlignment = VerticalAlignment.Top, MinWidth = 210 };
-            Func<Button, Button> full = b => { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 0, 0, 8); b.Padding = new Thickness(14, 8, 14, 8); return b; };
+            // 1.4: ONE big Connect / Disconnect in the accent; the other ways to connect are quiet ghost buttons under it
+            var btns = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Width = 230, Margin = new Thickness(16, 0, 0, 0) };
+            Func<Button, Button> full = b => { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 0, 0, 4); b.Padding = new Thickness(14, 8, 14, 8); return b; };
+            Func<Button, Button> big = b => { full(b); b.Height = 46; b.FontSize = 14; b.Margin = new Thickness(0, 0, 0, 12); return b; };
+            Func<string, Action, Button> ghost = (label, click) => full(Ui.Ghost(label, click));
             bool can = (c.HasAccount || (c.ProtoFor(false) == Controller.ProtoWg && c.NordLynxReady)) && c.Home.Current == null;
             if (c.Phase == Phase.Off)
             {
                 var t = Target.Parse(c.S.LastTarget);
-                var cb = full(Ui.Btn("Connect", () => Act(c.Connect(t, true)), true)); cb.Content = "Connect · " + TargetLabel(t); cb.IsEnabled = can; btns.Children.Add(cb);
-                if (t.Kind != "fastest") { var f = full(Ui.Btn("Fastest server", () => Act(c.Connect(new Target { Kind = "fastest" }, true)))); f.IsEnabled = can; btns.Children.Add(f); }
-                var gb = full(Ui.Btn("Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true)))); gb.IsEnabled = can && t.Kind != "gaming"; btns.Children.Add(gb);
-                var pb = full(Ui.Btn("Best for torrents", () => Act(c.Connect(new Target { Kind = "p2p" }, true)))); pb.IsEnabled = can && t.Kind != "p2p"; btns.Children.Add(pb);
-                btns.Children.Add(full(Ui.Btn("Pick a server", () => Show("servers"))));
+                var cb = big(Ui.Btn("Connect", () => Act(c.Connect(t, true)), true)); cb.Content = "Connect · " + TargetLabel(t); cb.IsEnabled = can; btns.Children.Add(cb);
+                if (t.Kind != "fastest") { var f = ghost("Fastest server", () => Act(c.Connect(new Target { Kind = "fastest" }, true))); f.IsEnabled = can; btns.Children.Add(f); }
+                var gb = ghost("Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true))); gb.IsEnabled = can && t.Kind != "gaming"; btns.Children.Add(gb);
+                var pb = ghost("Best for torrents", () => Act(c.Connect(new Target { Kind = "p2p" }, true))); pb.IsEnabled = can && t.Kind != "p2p"; btns.Children.Add(pb);
+                btns.Children.Add(ghost("Pick a server", () => Show("servers")));
             }
-            else if (c.Phase == Phase.Connecting) btns.Children.Add(full(Ui.Btn("Cancel", () => c.Cancel())));
+            else if (c.Phase == Phase.Connecting) btns.Children.Add(big(Ui.Btn("Cancel", () => c.Cancel())));
             else if (c.Phase == Phase.On)
             {
-                btns.Children.Add(full(Ui.Danger("Disconnect", () => c.Disconnect(true))));
-                if (c.CurrentTarget == null || c.CurrentTarget.Kind != "gaming") btns.Children.Add(full(Ui.Btn("Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true)))));
-                btns.Children.Add(full(Ui.Btn("Check my IP again", () => c.FetchIp())));
+                btns.Children.Add(big(Ui.Btn("Disconnect", () => c.Disconnect(true), true)));
+                if (c.CurrentTarget == null || c.CurrentTarget.Kind != "gaming") btns.Children.Add(ghost("Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true))));
+                btns.Children.Add(ghost("Check my IP again", () => c.FetchIp()));
             }
             Grid.SetColumn(btns, 1); card.Children.Add(btns);
-            sp.Children.Add(Ui.Card(card, 20));
+            sp.Children.Add(Ui.Card(card, 24));
             if (c.LastError != null) { var e = Ui.Note(c.LastError, "Red", "RedBg"); e.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(e); if (c.Phase == Phase.Off) sp.Children.Add(Wrap(Go("fix", "Fix my connection"))); }
             if (c.Phase == Phase.On) LeakCard(sp);
 
@@ -294,7 +370,7 @@ namespace HallowVPN
                 foreach (var f in c.S.Favourites)
                 {
                     var ff = f;
-                    var b = new Button { Style = Ui.S("Btn"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(10, 6, 12, 6), IsEnabled = can && c.Phase != Phase.Connecting && c.Phase != Phase.Disconnecting };
+                    var b = new Button { Style = Ui.S("Ghost"), Background = Ui.R("Panel"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 8, 14, 8), IsEnabled = can && c.Phase != Phase.Connecting && c.Phase != Phase.Disconnecting };
                     var row = new StackPanel { Orientation = Orientation.Horizontal }; var tile = Ui.CountryTile(f.Code, 18); tile.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(tile);
                     row.Children.Add(new TextBlock { Text = f.Name ?? f.Host, VerticalAlignment = VerticalAlignment.Center }); b.Content = row;
                     b.Click += (s, e) => Act(c.Connect(Target.Parse("server:" + ff.Host), true));
@@ -317,7 +393,7 @@ namespace HallowVPN
         static FrameworkElement Pad(FrameworkElement e) { e.VerticalAlignment = VerticalAlignment.Center; return e; }
         Button StatePill(string text, string key, Action click)
         {
-            var b = new Button { Style = Ui.S("Btn"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(10, 5, 12, 5) };
+            var b = new Button { Style = Ui.S("Ghost"), Background = Ui.R("Panel"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 7, 14, 7) };
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ui.R(key), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center }); b.Content = row; b.Click += (s, e) => click(); return b;
@@ -340,13 +416,13 @@ namespace HallowVPN
         string sel = "fastest"; string countryFilter = ""; List<Server> shown; string shownKey, listError; bool loading; DateTime? listFetched;
         FrameworkElement ServersPage()
         {
-            var grid = new Grid { Margin = new Thickness(18, 16, 18, 12) };
+            var grid = new Grid { Margin = new Thickness(20, 20, 14, 12) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) }); grid.ColumnDefinitions.Add(new ColumnDefinition());
             // left: the picks and the countries
-            var left = new DockPanel { Margin = new Thickness(0, 0, 14, 0) };
+            var left = new DockPanel { Margin = new Thickness(0, 0, 20, 0) };
             var search = Ui.Field(countryFilter); search.ToolTip = "Find a country";
             var sbox = new Grid { Margin = new Thickness(0, 0, 0, 8) }; sbox.Children.Add(search);
-            var hint = Ui.Muted("Find a country", 12); hint.Margin = new Thickness(11, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false; hint.Visibility = countryFilter.Length == 0 ? Visibility.Visible : Visibility.Collapsed; sbox.Children.Add(hint);
+            var hint = Ui.Muted("Find a country", 12); hint.Margin = new Thickness(12, 0, 0, 0); hint.VerticalAlignment = VerticalAlignment.Center; hint.IsHitTestVisible = false; hint.Visibility = countryFilter.Length == 0 ? Visibility.Visible : Visibility.Collapsed; sbox.Children.Add(hint);
             DockPanel.SetDock(sbox, Dock.Top); left.Children.Add(sbox);
             var picks = new StackPanel();
             Action<string, string, string> pick = (id, label, icon) =>
@@ -356,10 +432,11 @@ namespace HallowVPN
             };
             pick("fastest", "Fastest (recommended)", "bolt"); pick("gaming", "Best for gaming", "gamepad"); pick("p2p", "Best for torrents (P2P)", "share-nodes"); pick("favourites", "Favourites (" + c.S.Favourites.Count + ")", "star");
             DockPanel.SetDock(picks, Dock.Top); left.Children.Add(picks);
-            var cl = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+            var cl = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+            var clHead = Section("Countries"); clHead.Margin = new Thickness(12, 14, 0, 6); cl.Children.Add(clHead);
             Action fillCountries = () =>
             {
-                cl.Children.Clear();
+                while (cl.Children.Count > 1) cl.Children.RemoveAt(1);
                 foreach (var co in c.Book.Countries.Where(x => countryFilter.Length == 0 || x.Name.IndexOf(countryFilter, StringComparison.OrdinalIgnoreCase) >= 0 || string.Equals(x.Code, countryFilter, StringComparison.OrdinalIgnoreCase)))
                 {
                     var id = "country:" + co.Code; var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -367,7 +444,7 @@ namespace HallowVPN
                     var b = new Button { Style = Ui.S("Nav"), Content = row, Tag = sel == id ? "on" : null, Padding = new Thickness(12, 5, 12, 5) };
                     b.Click += (s, e) => { sel = id; BuildPage(); }; cl.Children.Add(b);
                 }
-                if (cl.Children.Count == 0) cl.Children.Add(Ui.Muted(c.Book.Countries.Count == 0 ? "Loading Nord's country list…" : "No country matches.", 12));
+                if (cl.Children.Count == 1) cl.Children.Add(Ui.Muted(c.Book.Countries.Count == 0 ? "Loading Nord's country list…" : "No country matches.", 12));
             };
             fillCountries();
             search.TextChanged += (s, e) => { countryFilter = search.Text.Trim(); hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; fillCountries(); };
@@ -378,12 +455,12 @@ namespace HallowVPN
             // right: the list
             var right = new DockPanel(); Grid.SetColumn(right, 1);
             var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-            var refresh = Ui.Btn("Refresh", () => LoadServers(true)); refresh.Margin = new Thickness(8, 0, 0, 0); refresh.VerticalAlignment = VerticalAlignment.Top; refresh.IsEnabled = sel != "favourites" && !loading;
+            var refresh = Ui.Ghost("Refresh", () => LoadServers(true)); refresh.Margin = new Thickness(8, 0, 10, 0); refresh.VerticalAlignment = VerticalAlignment.Top; refresh.IsEnabled = sel != "favourites" && !loading;
             DockPanel.SetDock(refresh, Dock.Right); top.Children.Add(refresh);
             string title = sel == "fastest" ? "Fastest" : sel == "gaming" ? "Best for gaming" : sel == "p2p" ? "Best for torrents" : sel == "favourites" ? "Favourites" : "";
             if (sel.StartsWith("country:")) { var co = c.Book.Countries.FirstOrDefault(x => "country:" + x.Code == sel); title = co != null ? co.Name : sel.Substring(8); }
             var tsp = new StackPanel();
-            tsp.Children.Add(Ui.T(title, 20, true));
+            tsp.Children.Add(Ui.T(title, 22, true, null, 4));
             string about = sel == "fastest" ? "Nord's recommended IKEv2 servers for where you are, ordered by the ping this PC measures plus their load."
                 : sel == "gaming" ? "Nearby, quiet servers: under 40% load, then the lowest ping this PC measures. What \"Best for gaming\" connects to."
                 : sel == "p2p" ? "Nord's P2P servers (the servers Nord allows torrenting on), ordered by ping plus load. What \"Best for torrents\" and Hallow Torrents' \"connect p2p\" use."
@@ -439,9 +516,12 @@ namespace HallowVPN
             var ping = Ui.Num(Fmt.Ms(s.Ping), 12, s.Ping < 0 ? Ui.R("Faint") : s.Ping < 50 ? Ui.R("Green") : s.Ping < 120 ? Ui.R("Amber") : Ui.R("Red")); ping.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(ping, 4); g.Children.Add(ping);
             bool can = (c.HasAccount || (c.ProtoFor(false) == Controller.ProtoWg && c.NordLynxReady)) && c.Phase != Phase.Connecting && c.Phase != Phase.Disconnecting && c.Home.Current == null;
             bool here = c.Phase == Phase.On && c.Current != null && c.Current.Host == s.Host;
-            var go = Ui.Btn(here ? "Connected" : "Connect", () => Act(c.Connect(Target.Parse("server:" + s.Host), true))); go.IsEnabled = can && !here; go.HorizontalAlignment = HorizontalAlignment.Right; go.Margin = new Thickness(0);
+            var go = Ui.Ghost(here ? "Connected" : "Connect", () => Act(c.Connect(Target.Parse("server:" + s.Host), true))); go.IsEnabled = can && !here; go.HorizontalAlignment = HorizontalAlignment.Right; go.Margin = new Thickness(0);
             Grid.SetColumn(go, 5); g.Children.Add(go);
-            return new Border { Child = g, Background = Ui.R("Panel"), BorderBrush = here ? Ui.R("Green") : Ui.R("LineDim"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(6, 7, 10, 7), Margin = new Thickness(0, 0, 0, 6) };
+            // 1.4: a row on a surface, no outline (the connected one keeps a green edge); lighter under the mouse
+            var row = new Border { Child = g, Background = Ui.R("Panel"), BorderBrush = here ? Ui.R("Green") : Brushes.Transparent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 8, 10, 8), Margin = new Thickness(0, 0, 10, 6) };
+            row.MouseEnter += (o, e) => row.Background = Ui.R("PanelHi"); row.MouseLeave += (o, e) => row.Background = Ui.R("Panel");
+            return row;
         }
         void LoadCountries()
         {
@@ -636,7 +716,7 @@ namespace HallowVPN
                 var e = Account.Save(user.Text, pass.Password); pass.Clear();
                 if (e != null) { Say(e); Dialogs.Info(this, "Not saved", e); return; }
                 user.Text = ""; c.WriteStatus(); BuildPage(); Say("Saved, encrypted for your Windows user.");
-            }, true));
+            }, !c.HasAccount));
             if (c.HasAccount) row.Children.Add(Ui.Danger("Remove", () =>
             {
                 if (!Dialogs.Confirm(this, "Remove the saved credentials?", "Hallow VPN forgets them (the encrypted file is deleted). Your Nord account isn't affected; paste them again any time.", "Remove", true)) return;
@@ -650,7 +730,7 @@ namespace HallowVPN
             ca.Children.Add(Ui.T(!c.CaChecked ? "Checking…" : c.CaInstalled ? "Installed - Windows trusts Nord's servers" : "Not installed", 14, true, c.CaInstalled ? Ui.R("Green") : c.CaChecked ? Ui.R("Amber") : null, 4));
             ca.Children.Add(Ui.Muted("Windows' IKEv2 client only connects to servers whose certificate it trusts. Nord's servers use NordVPN's own root certificate (\"NordVPN Root CA\"), which Windows doesn't include. Installing it puts it in this computer's Trusted Root store - a system change, so Windows asks for permission (UAC). Hallow VPN downloads it from Nord (downloads.nordcdn.com) only when you click, checks it really is NordVPN's root certificate and shows its fingerprint before anything is installed.", 12, 10));
             var crow = new WrapPanel();
-            if (!c.CaInstalled) crow.Children.Add(Ui.Btn("Install Nord's certificate (asks Windows)", InstallCa, true));
+            if (!c.CaInstalled) crow.Children.Add(Ui.Btn("Install Nord's certificate (asks Windows)", InstallCa, c.HasAccount));
             else crow.Children.Add(Ui.Btn("Remove Nord's certificate (asks Windows)", () =>
             {
                 if (!Dialogs.Confirm(this, "Remove NordVPN's root certificate?", "Windows will ask for permission (UAC). After that, Windows won't trust Nord's servers and connecting fails until it's installed again.", "Remove (asks Windows)", true)) return;

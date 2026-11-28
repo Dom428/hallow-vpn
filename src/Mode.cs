@@ -141,8 +141,9 @@ namespace HallowVPN
         // Theme.xaml (dark) value -> light value. Status colours are used as small text here, so the TEXT values are used.
         public static string[,] Map { get { return new string[,] {
             { "#33E05A64", "#1FC2333F" }, { "#2EF0BE5A", "#1FA66A00" }, { "#266ED28C", "#1F1E8E4F" }, { "#2EA98BE0", "#1F7A5CC0" }, { "#1FA98BE0", "#147A5CC0" },
-            { "#14101B", LightBg }, { "#110E17", LightPanel }, { "#1C1726", LightPanel }, { "#221C2E", LightPanel2 }, { "#120E18", LightPanel },
-            { "#3A3248", LightLine }, { "#2A2336", "#E6E0EF" }, { "#1E1829", LightPanel }, { "#463C58", LightHoverLine }, { "#ECE8F4", LightText },
+            { "#14101B", LightBg }, { "#110E17", LightPanel }, { "#1F1A2A", LightPanel }, { "#2A2338", LightPanel2 }, { "#120E18", LightPanel },
+            { "#3A3248", LightLine }, { "#2A2336", "#E6E0EF" }, { "#272033", LightPanel }, { "#463C58", LightHoverLine }, { "#ECE8F4", LightText },
+            { "#58566A", "#BDB6CC" }, { "#CDCAD6", "#FFFFFF" },
             { "#D6D0E2", LightNav }, { "#9790A8", LightMuted }, { "#6E6684", "#8A8298" }, { "#A98BE0", LilacText }, { "#6E5A96", LightHoverLine },
             { "#6ED28C", LightGreenText }, { "#F0BE5A", LightAmberText }, { "#E05A64", LightRed }, { "#2E2640", "#E4DCF3" }, { "#5AB4F0", "#2F65A8" } }; } }
 
@@ -150,13 +151,13 @@ namespace HallowVPN
         public static string LightTheme(string xaml, string accent)
         {
             var ta = TextAccent(accent ?? Accent.Default); var fill = LightFill(accent ?? Accent.Default);
-            xaml = xaml.Replace("<GradientStop Color=\"#47F07820\" Offset=\"0\"/><GradientStop Color=\"#24F07820\" Offset=\"1\"/>", "<GradientStop Color=\"{FILL}\" Offset=\"0\"/><GradientStop Color=\"{FILL}\" Offset=\"1\"/>")
-                       .Replace("<Setter Property=\"Foreground\" Value=\"#F59A50\"/>", "<Setter Property=\"Foreground\" Value=\"{FILLTEXT}\"/>")
-                       .Replace("<GradientStop Color=\"#33F07820\" Offset=\"0\"/><GradientStop Color=\"#00F07820\" Offset=\"1\"/>", "<GradientStop Color=\"{PANEL2}\" Offset=\"0\"/><GradientStop Color=\"#00{PANEL2HEX}\" Offset=\"1\"/>");
             xaml = Regex.Replace(xaml, "(Property=\"(?:CaretBrush|BorderBrush|Foreground)\" Value=\")#(?:F07820|F59A50)\"", "${1}" + ta + "\"", RegexOptions.IgnoreCase);
             xaml = Regex.Replace(xaml, "((?:Stroke|BorderBrush|Fill)=\")#F07820\"", "${1}" + ta + "\"", RegexOptions.IgnoreCase);
             xaml = Regex.Replace(xaml, "(<SolidColorBrush x:Key=\"(?:AccentBrush|AccentText|CheckedLine)\" Color=\")#F07820\"", "${1}" + ta + "\"");
             xaml = Regex.Replace(xaml, "(<SolidColorBrush x:Key=\"AccentSoft\" Color=\")#F59A50\"", "${1}" + ta + "\"");
+            // 1.4: the filled accent button (the one main action) and the text on it
+            xaml = Regex.Replace(xaml, "(<SolidColorBrush x:Key=\"AccentFill\" Color=\")#F07820\"", "${1}{FILL}\"");
+            xaml = Regex.Replace(xaml, "(<SolidColorBrush x:Key=\"OnAccent\" Color=\")#1A0E04\"", "${1}{FILLTEXT}\"");
             xaml = Regex.Replace(xaml, "(<DropShadowEffect [^>]*?Opacity=\")[0-9.]+\"", "${1}0\"");
             var map = Map;
             for (int i = 0; i < map.GetLength(0); i++) xaml = Regex.Replace(xaml, Regex.Escape(map[i, 0]) + "(?![0-9A-Fa-f])", map[i, 1], RegexOptions.IgnoreCase);

@@ -301,7 +301,7 @@ namespace HallowVPN.Tests
                     Ok(okText, tag + ": text, soft and muted text >= 4.5:1 on every surface");
                     Ok(bgs.All(bg => Contrast(b["AccentBrush"], b[bg]) >= 4.5 && Contrast(b["Lilac"], b[bg]) >= 4.5), tag + ": accent and lilac text >= 4.5:1");
                     Ok(new[] { "Green", "Amber", "Red" }.All(k => Contrast(b[k], b["Panel"]) >= (light ? 4.5 : 3.0)), tag + ": status colours readable on panels");
-                    if (light) Ok(!Regex.IsMatch(x, "#(14101B|1C1726|ECE8F4)\\b", RegexOptions.IgnoreCase), tag + ": no dark-only colours left");
+                    if (light) Ok(!Regex.IsMatch(x, "#(14101B|1F1A2A|2A2338|ECE8F4)\\b", RegexOptions.IgnoreCase), tag + ": no dark-only colours left");
                 }
         }
         static void Misc()

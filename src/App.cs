@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("A game-aware VPN client for NordVPN on Windows' built-in IKEv2")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.3";
+        public const string Version = "1.4";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -91,6 +91,8 @@ namespace HallowVPN
                 w.SnapServers("p2p"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-p2p" + sfx + ".png"), 1180, 760);
                 w.SnapServers("gaming"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-gaming" + sfx + ".png"), 1180, 760);
                 w.SnapServers("country:DE"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-country" + sfx + ".png"), 1180, 760); w.SnapServers("fastest");
+                // 1.4: the narrowest window (MinWidth x MinHeight)
+                foreach (var p in new[] { "connect", "servers", "protection", "settings" }) { w.Show(p); Snap.Save(w, Path.Combine(dir, p + "-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); }
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);
