@@ -40,6 +40,7 @@ namespace HallowVPN.Tests
             try { Parsing(); Targets(); Picking(); Cache(); SplitTests(); Scripts(); AccountTests(); KillSwitchTests(); CaTests(); GameTests(); TailscaleTests(); ModeTests(); Misc(); V11.All(Ok, Dir, Fx); V12.All(Ok, Dir, Fx); RealReadOnly(); PipeAndApp(); V126.All(Ok, Dir, appExe); V13.All(Ok, Fx); }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             try { if (Directory.Exists(Dir)) Directory.Delete(Dir, true); } catch { }
+            Ok(Updater.Ver(new Version(1, 4)) == "1.4" && Updater.Ver(new Version(1, 4, 1)) == "1.4.1" && Updater.Ver(new Version(1, 4, 0)) == "1.4", "1.4.2: update prompts show the full version number (1.4 -> 1.4, 1.4.1 -> 1.4.1, 1.4.0 -> 1.4)");
             Console.WriteLine(pass + " passed, " + fail + " failed");
             return fail == 0 ? 0 : 1;
         }

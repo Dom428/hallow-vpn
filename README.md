@@ -9,6 +9,10 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.4.2: full version numbers
+
+Update prompts show the full version number (e.g. v1.4.1).
+
 ## New in 1.4.1: cleaner wording
 
 Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About.

@@ -49,6 +49,9 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.4.2
+- Update prompts show the full version number (e.g. v1.4.1).
+
 WHAT'S NEW IN 1.4.1 - CLEANER WORDING
 - Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
 

@@ -92,7 +92,7 @@ namespace HallowVPN
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 14, 0) };
             updateBtn = Ui.Btn("Update", () => c.InstallUpdate()); updateBtn.Margin = new Thickness(0, 0, 8, 0);
             updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible;
-            if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + c.PendingUpdate.Version.ToString(2);
+            if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + Updater.Ver(c.PendingUpdate.Version);
             right.Children.Add(updateBtn);
             // the connection at a glance, on every page (click: the Connection page)
             stateBtn = new Button { Style = Ui.S("Ghost"), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Open the Connection page" };

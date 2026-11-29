@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.4.2.0")]
+[assembly: AssemblyFileVersion("1.4.2.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.4.1";
+        public const string Version = "1.4.2";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -657,15 +657,15 @@ namespace HallowVPN
                     S.LastUpdateCheck = DateTime.Now.ToString("o"); S.Save();
                     if (r == null) { if (manual) Say("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Say("You have the newest version (v" + Program.Version + ")."); return; }
-                    pending = r; if (main != null) main.ShowUpdate("Update to v" + r.Version.ToString(2));
-                    Say("Hallow VPN v" + r.Version.ToString(2) + " is out - click Update at the bottom left.");
+                    pending = r; if (main != null) main.ShowUpdate("Update to v" + Updater.Ver(r.Version));
+                    Say("Hallow VPN v" + Updater.Ver(r.Version) + " is out - click Update at the bottom left.");
                 }));
             }) { IsBackground = true }.Start();
         }
         public void InstallUpdate()
         {
             if (pending == null) return;
-            if (!Dialogs.Confirm(main, "Install Hallow VPN v" + pending.Version.ToString(2) + "?", "It downloads the new version, checks the file and puts it in place. Your settings and account stay; the VPN connection stays as it is.", "Update", false)) return;
+            if (!Dialogs.Confirm(main, "Install Hallow VPN v" + Updater.Ver(pending.Version) + "?", "It downloads the new version, checks the file and puts it in place. Your settings and account stay; the VPN connection stays as it is.", "Update", false)) return;
             var r = pending; Say("Updating...");
             new Thread(() => { var err = Updater.Install(r); ui.BeginInvoke(new Action(() => Say(err ?? "Installing the update..."))); }) { IsBackground = true }.Start();
         }
