@@ -41,7 +41,7 @@ namespace HallowVPN
         [DataMember] public string LastTarget = "fastest";     // what "Connect" connects to: fastest / gaming / country:<CODE> / server:<host>
         [DataMember] public List<Favourite> Favourites;
         [DataMember] public string SplitMode = Split.All;      // all / only / except-games
-        [DataMember] public string DnsFilter;                  // 1.3: threat protection by DNS - null/"" = off (NordVPN's DNS), "adguard", "quad9"
+        [DataMember] public string DnsFilter;                  // 1.3: threat protection by DNS - null/"" = off (NordVPN's DNS), "adguard", "quad9" (1.6: "cloudflare", "adguard-family", "custom")
         [DataMember] public List<string> SplitRoutes;          // "Only these go through the VPN": addresses / ranges (CIDR)
         [DataMember] public string GameMode = Games.ModeOff;   // off / pause / lowping
         [DataMember] public List<string> ExtraGames;           // more exe names treated as games
@@ -60,6 +60,8 @@ namespace HallowVPN
         [DataMember] public string LastServer;                 // the last server connected to (for the checks and recreating the profile)
         // 1.2
         [DataMember] public string Protocol = Protocols.Auto;   // auto (NordLynx when set up, else IKEv2) / nordlynx / ikev2
+        // 1.6
+        [DataMember] public string DnsCustom1, DnsCustom2;      // Threat protection "Custom": your own DNS service's IPv4 addresses (the second optional)
 
         [OnDeserializing] void Defaults(StreamingContext c) { UseHallowIcon = true; UseHallowAccent = true; Look = "follow"; AutoReconnect = true; LastTarget = "fastest"; SplitMode = Split.All; GameMode = Games.ModeOff; HomeAllowLan = true; TrustWired = true; Protocol = Protocols.Auto; }
 
@@ -89,6 +91,7 @@ namespace HallowVPN
             TrustedNetworks = TrustedNetworks.Where(x => !string.IsNullOrEmpty(x) && x.Length <= 32).Distinct().Take(50).ToList();
             if (LastServer != null && !Nord.ValidHost(LastServer)) LastServer = null;
             Protocol = Protocols.Fix(Protocol);
+            string d; DnsCustom1 = DnsAddr.Check(DnsCustom1, out d) == null ? d : null; DnsCustom2 = DnsAddr.Check(DnsCustom2, out d) == null && d != DnsCustom1 ? d : null;   // 1.6: only usable addresses
             if (!Split.Modes.Contains(SplitMode)) SplitMode = Split.All;
             if (GameMode != Games.ModePause && GameMode != Games.ModeLowPing) GameMode = Games.ModeOff;
             if (Target.Parse(LastTarget) == null) LastTarget = "fastest";

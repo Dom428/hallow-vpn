@@ -23,7 +23,7 @@ namespace HallowVPN
         // 1.3: the DNS the VPN connection uses - NordVPN's, or a filtering service (Protect13.cs); set by the controller
         public static Func<string> FilterOf = () => "";
         public static string Dns1 { get { return DnsFilters.Get(FilterOf()).Dns1; } }
-        public static string Dns2 { get { return DnsFilters.Get(FilterOf()).Dns2; } }
+        public static string Dns2 { get { return DnsFilters.Get(FilterOf()).Dns2; } }   // 1.6: null = Custom with one address only
         static readonly Encoding Bytes = Encoding.GetEncoding(28591);   // Latin-1: every byte round-trips unchanged
 
         // what the "Hallow VPN" entry should say for the split mode
@@ -31,7 +31,7 @@ namespace HallowVPN
         {
             if (splitMode == Split.Only)
                 return new Dictionary<string, string> { { "IpNameAssign", "1" }, { "IpInterfaceMetric", "0" } };
-            return new Dictionary<string, string> { { "IpNameAssign", "2" }, { "IpDnsAddress", Dns1 }, { "IpDns2Address", Dns2 }, { "IpInterfaceMetric", "1" } };
+            return new Dictionary<string, string> { { "IpNameAssign", "2" }, { "IpDnsAddress", Dns1 }, { "IpDns2Address", Dns2 ?? "0.0.0.0" }, { "IpInterfaceMetric", "1" } };
         }
 
         // the lines of one [section] (without the header); null = no such section

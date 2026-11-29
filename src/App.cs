@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.5";
+        public const string Version = "1.6";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -98,6 +98,14 @@ namespace HallowVPN
                 // 1.5: Threat protection on the recommended filter with Details open (normal + narrow, whole page)
                 var hs = c.S.DnsFilter; c.S.DnsFilter = "adguard"; w.ThreatDetails = true; w.Show("protection"); Snap.Save(w, Path.Combine(dir, "protection-details" + sfx + ".png"), 1180, 0);
                 Snap.Save(w, Path.Combine(dir, "protection-details-narrow" + sfx + ".png"), w.MinWidth, 0); w.ThreatDetails = false; c.S.DnsFilter = hs;
+                // 1.6: malware only through Cloudflare with Details open; Custom in use (made-up addresses, a made-up test answer); Custom
+                // with refused addresses (normal + narrow, whole page)
+                Action<string> both = n => { w.Show("protection"); Snap.Save(w, Path.Combine(dir, n + sfx + ".png"), 1180, 0); Snap.Save(w, Path.Combine(dir, n + "-narrow" + sfx + ".png"), w.MinWidth, 0); };
+                c.S.DnsFilter = "cloudflare"; w.ThreatDetails = true; both("protection-cloudflare-details"); w.ThreatDetails = false;
+                c.S.DnsCustom1 = "45.90.28.10"; c.S.DnsCustom2 = "45.90.30.10"; c.S.DnsFilter = DnsFilters.CustomId; w.CustomTestText = "It answered a test lookup in 24 ms."; w.CustomTestOk = true; both("protection-custom");
+                c.S.DnsFilter = hs; c.S.DnsCustom1 = c.S.DnsCustom2 = null; w.CustomTestText = null; w.CustomOpen = true; string nx;
+                w.CustomText1 = "192.168.1.2"; w.CustomErr1 = DnsAddr.Check(w.CustomText1, out nx); w.CustomText2 = "1.1.1.1:53"; w.CustomErr2 = DnsAddr.Check(w.CustomText2, out nx); both("protection-custom-error");
+                w.CustomOpen = false; w.CustomText1 = w.CustomText2 = w.CustomErr1 = w.CustomErr2 = null;
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);
@@ -155,6 +163,7 @@ namespace HallowVPN
         {
             SnapMode = snapMode; ui = Dispatcher.CurrentDispatcher;
             Pbk.FilterOf = () => S.DnsFilter ?? "";   // 1.3: the VPN connection's DNS follows Threat protection
+            DnsFilters.CustomOf = () => new[] { S.DnsCustom1, S.DnsCustom2 };   // 1.6: Custom's addresses
             bool fake = snapMode || VpnSettings.Fake;
             Api = fake ? (INordApi)FakeData.Api() : new RealNordApi();
             var pinger = fake ? (IPinger)new FakePinger() : new RealPinger(); Pinger = pinger;

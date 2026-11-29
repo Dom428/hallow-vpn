@@ -9,6 +9,23 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.6: three more Threat protection choices
+
+Still DNS only - no driver, no admin - and still Off for new installs. **Your saved choice doesn't change.**
+
+- **Ads, trackers, malware and adult sites - family filter** (AdGuard DNS Family, 94.140.14.15 / 94.140.15.16): everything the
+  independent filter blocks, plus adult sites - for a shared or family PC.
+- **Malware only** now has a quiet **Service** choice inside its card: **Quad9** (as before) or **Cloudflare** (Cloudflare for
+  Families, malware only - 1.1.1.2 / 1.0.0.2). Details says Cloudflare is often the faster of the two for games.
+- **Custom**: type your own DNS service's IPv4 address (and an optional second one) - a NextDNS or Control D profile, or any
+  resolver you trust. Addresses are checked strictly: four plain numbers, and only a public address. 0.0.0.0, loopback,
+  multicast, broadcast, reserved, link-local and example ranges are refused, and so are addresses on your own network (10.x,
+  172.16-31.x, 192.168.x, 100.64-127.x): lookups to those would go around the VPN tunnel. **Test it** sends one lookup
+  (example.com) to the address - only when you click it. If your service stops answering, websites won't load while you're
+  connected, so the page says so; Off is one click away.
+- Details and Settings > About list the new services. status.json's `dnsFilter` can now also be `"cloudflare"`,
+  `"adguard-family"` or `"custom"` (the custom addresses are never written there).
+
 ## New in 1.5: a tidier Threat protection page
 
 The **Threat protection** page names its choices by what they do: **Off**, **Ads, trackers and malware - independent filter**

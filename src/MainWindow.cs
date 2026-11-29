@@ -60,7 +60,7 @@ namespace HallowVPN
             if (rebuildTimer == null) { rebuildTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) }; rebuildTimer.Tick += (s, e) => { rebuildTimer.Stop(); if (!Typing()) BuildPage(); else UpdateMeter(); }; }
             rebuildTimer.Stop(); rebuildTimer.Start();
         }
-        bool Typing() { var f = System.Windows.Input.Keyboard.FocusedElement as DependencyObject; return (f is TextBox || f is PasswordBox) && IsKeyboardFocusWithin && (page == "split" || page == "account" || page == "gaming" || page == "servers" || page == "setup" || page == "auto"); }
+        bool Typing() { var f = System.Windows.Input.Keyboard.FocusedElement as DependencyObject; return (f is TextBox || f is PasswordBox) && IsKeyboardFocusWithin && (page == "split" || page == "account" || page == "gaming" || page == "servers" || page == "setup" || page == "auto" || page == "protection"); }
 
         // 1.4 (the Hallow Hub look): a top bar with the main pages as text tabs, the rest in the "..." menu, Settings behind the gear;
         // the open page; a slim status line. Every page is still one click (or two) away and keeps its name for the pipe / Hub.
@@ -266,7 +266,8 @@ namespace HallowVPN
         }
         // a choice card: a chip-like button with a title and a muted line
         // 1.5: badge = a small pill after the title ("Recommended")
-        Border Choice(string title, string text, bool on, Action pick, string tip = null, string badge = null)
+        // 1.6: extra = something under the muted line (the malware-only service toggles)
+        Border Choice(string title, string text, bool on, Action pick, string tip = null, string badge = null, UIElement extra = null)
         {
             var sp = new StackPanel();
             var top = new DockPanel();
@@ -279,6 +280,7 @@ namespace HallowVPN
             }
             sp.Children.Add(top);
             var m = Ui.Muted(text, 12); m.Margin = new Thickness(24, 3, 0, 0); sp.Children.Add(m);
+            if (extra != null) sp.Children.Add(extra);
             // 1.4: a surface, no outline; the chosen one a step lighter with the accent edge
             var b = new Border { Child = sp, Background = on ? Ui.R("PanelHi") : Ui.R("Panel"), BorderBrush = on ? Ui.R("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8), Cursor = System.Windows.Input.Cursors.Hand };
             if (!on) { b.MouseEnter += (s, e) => b.Background = Ui.R("PanelHi"); b.MouseLeave += (s, e) => b.Background = Ui.R("Panel"); }
@@ -795,7 +797,7 @@ namespace HallowVPN
             "Compatible tunnel: IKEv2 (EAP-MSCHAPv2) through Windows' built-in VPN client.",
             "Fast tunnel: NordLynx, NordVPN's WireGuard protocol, through the official WireGuard for Windows (download.wireguard.com).",
             "Home mode: Tailscale exit nodes, through your own Tailscale app.",
-            "Threat protection: AdGuard DNS (independent filter, recommended) or Quad9 (malware only) - DNS only, nothing installed.",
+            "Threat protection: AdGuard DNS (independent filter, recommended), AdGuard DNS Family (family filter), Quad9 or Cloudflare for Families (malware only), or your own DNS service (custom) - DNS only, nothing installed.",
             "Kill switch: Windows Firewall rules. Updates: GitHub releases.",
             "Icons: Font Awesome Free (licence in FontAwesome-LICENSE.txt). Country flags: flagcdn.com." };
     }

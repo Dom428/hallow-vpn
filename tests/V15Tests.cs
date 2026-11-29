@@ -16,7 +16,7 @@ namespace HallowVPN.Tests
             try
             {
                 // ---- the choices
-                ok(DnsFilters.All.Select(f => f.Id).SequenceEqual(new[] { "", "adguard", "quad9" }), "1.5: three choices - off, independent filter, malware only (1.3's ids unchanged, no \"nord\")");
+                ok(DnsFilters.All.Select(f => f.Id).Take(3).SequenceEqual(new[] { "", "adguard", "quad9" }) && !DnsFilters.All.Any(f => f.Id == "nord"), "1.5: three choices - off, independent filter, malware only (1.3's ids unchanged, no \"nord\"; 1.6 adds more after them)");
                 var ag = DnsFilters.Get("adguard");
                 ok(ag.Recommended && DnsFilters.All.Count(f => f.Recommended) == 1 && ag.Name == "Ads, trackers and malware - independent filter", "1.5: the independent filter is the one Recommended choice");
                 ok(ag.Dns1 == "94.140.14.14" && ag.Dns2 == "94.140.15.15" && DnsFilters.Get("quad9").Dns1 == "9.9.9.9" && DnsFilters.Get(null).Dns1 == Pbk.NordDns1, "1.5: every choice keeps its 1.3 addresses");

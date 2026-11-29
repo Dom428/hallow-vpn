@@ -49,6 +49,13 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.6 - THREAT PROTECTION: THREE MORE CHOICES
+- "Ads, trackers, malware and adult sites - family filter" (AdGuard DNS Family): the independent filter plus adult sites.
+- "Malware only" lets you pick the service inside its card: Quad9 (as before) or Cloudflare (often faster for games).
+- Custom: your own DNS service's IPv4 address(es) - a NextDNS / Control D profile or any resolver. Only public addresses are
+  accepted (an address on your own network would go around the VPN tunnel). "Test it" sends one lookup, only when you click it.
+- Your saved choice doesn't change, and new installs still start Off.
+
 WHAT'S NEW IN 1.5 - A TIDIER THREAT PROTECTION PAGE
 - The choices are named by what they do: Off, "Ads, trackers and malware - independent filter" (AdGuard DNS, Recommended)
   and "Malware only" (Quad9). Service names and addresses are under "Details" on the page and in Settings > About.

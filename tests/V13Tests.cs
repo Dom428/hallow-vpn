@@ -30,7 +30,7 @@ namespace HallowVPN.Tests
                 ok(Pbk.Dns1 == "9.9.9.9" && Pbk.Dns2 == "149.112.112.112", "1.3 Quad9: 9.9.9.9 and 149.112.112.112");
                 Pbk.FilterOf = () => "something-else"; ok(Pbk.Dns1 == "103.86.96.100", "1.3: an unknown filter id falls back to off (NordVPN's DNS)");
                 Pbk.FilterOf = () => null; ok(Pbk.Dns1 == "103.86.96.100", "1.3: no setting = off");
-                ok(DnsFilters.All.Count == 3 && !DnsFilters.IsOn(null) && DnsFilters.IsOn("adguard") && DnsFilters.All.All(f => System.Net.IPAddress.Parse(f.Dns1) != null && System.Net.IPAddress.Parse(f.Dns2) != null), "1.3: three choices, all valid addresses");
+                ok(DnsFilters.All.Count == 5 && !DnsFilters.IsOn(null) && DnsFilters.IsOn("adguard") && DnsFilters.All.All(f => System.Net.IPAddress.Parse(f.Dns1) != null && System.Net.IPAddress.Parse(f.Dns2) != null), "1.3: three choices, all valid addresses (1.6: five with fixed addresses - Custom's are typed)");
                 ok(KillSwitch.NordDns.SequenceEqual(new[] { "103.86.96.100", "103.86.99.100" }), "1.3: the kill switch rules are unchanged (they only limit DNS outside the tunnel)");
             }
             finally { Pbk.FilterOf = keep; }
