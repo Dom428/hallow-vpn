@@ -366,7 +366,7 @@ namespace HallowVPN.Tests
                 r = Cmd(exe, dir, "status");
                 foreach (var k in new[] { "version", "updated", "connected", "connecting", "server", "country", "protocol", "killSwitch", "splitMode", "since", "p2p", "leakCheck", "leakCheckAt", "setupDone", "untrustedNetwork", "adapter", "protocolChoice", "killSwitchUpgrade" }) Ok(r.Contains("\"" + k + "\":"), "status has \"" + k + "\"");
                 Ok(r.Contains("\"connected\":false") && r.Contains("\"protocol\":\"IKEv2\"") && r.Contains("\"splitMode\":\"all\"") && r.Contains("\"account\":false"), "status: not connected, IKEv2, everything through the VPN, no account");
-                Ok(Cmd(exe, dir, "connect fastest").StartsWith("error Add your Nord service credentials"), "connect without an account: refused");
+                Ok(Cmd(exe, dir, "connect fastest").StartsWith("error Add your VPN account's service credentials"), "connect without an account: refused");
                 Ok(Cmd(exe, dir, "test-account me@example.com pw").StartsWith("error That looks like your Nord login"), "the Nord login is refused");
                 Ok(Cmd(exe, dir, "test-account qP3xY7mN2kT9 s3cretPass") == "ok", "service credentials saved (test folder)");
                 Ok(!File.ReadAllText(Path.Combine(dir, "account.dat"), Encoding.Default).Contains("s3cretPass"), "account.dat is encrypted");
@@ -460,7 +460,7 @@ namespace HallowVPN.Tests
                 // ---- 1.2: NordLynx (fake tunnel, fake WireGuard setup, fake Nord credentials endpoint) and the kill switch upgrade
                 r = Cmd(exe, dir, "protocol"); Ok(r == "ok {\"choice\":\"auto\",\"next\":\"IKEv2\",\"nordlynxReady\":false}", "protocol: Automatic, IKEv2 until NordLynx is set up: " + r);
                 Ok(Cmd(exe, dir, "protocol wireguard-ish").StartsWith("error") && Cmd(exe, dir, "protocol nordlynx").Contains("\"choice\":\"nordlynx\""), "protocol nordlynx (junk refused)");
-                Ok(Cmd(exe, dir, "connect fastest").Contains("WireGuard for Windows"), "NordLynx without WireGuard: says to install it");
+                Ok(Cmd(exe, dir, "connect fastest").Contains("Fast tunnel page"), "NordLynx without WireGuard: says where to set it up");
                 Cmd(exe, dir, "test-wg on"); Thread.Sleep(300);
                 Ok(Cmd(exe, dir, "connect fastest").Contains("access token"), "without the key: says to paste the access token");
                 Ok(Cmd(exe, dir, "test-token me@example.com").Contains("ACCESS TOKEN"), "an email instead of the token: refused");

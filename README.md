@@ -9,6 +9,10 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.4.1: cleaner wording
+
+Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About.
+
 ## New in 1.4: a cleaner, calmer look
 
 A cleaner, calmer look matching Hallow Hub: the main pages are text tabs along the top (Connection, Servers, Split tunnel, Gaming,

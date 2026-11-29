@@ -22,9 +22,10 @@ namespace HallowVPN
     {
         public static readonly List<DnsFilter> All = new List<DnsFilter>
         {
-            new DnsFilter { Id = "", Name = "Off - NordVPN's DNS", Blocks = "Nothing is blocked. Lookups go to NordVPN's own DNS servers, as before.", Dns1 = Pbk.NordDns1, Dns2 = Pbk.NordDns2, Who = "NordVPN" },
-            new DnsFilter { Id = "adguard", Name = "AdGuard DNS - ads, trackers and malware", Blocks = "Blocks ad and tracker domains and known malware and phishing sites, in every app (games, launchers, browsers).", Dns1 = "94.140.14.14", Dns2 = "94.140.15.15", Who = "AdGuard" },
-            new DnsFilter { Id = "quad9", Name = "Quad9 - malware only", Blocks = "Blocks known malware and phishing sites. Ads aren't touched - fewest surprises.", Dns1 = "9.9.9.9", Dns2 = "149.112.112.112", Who = "Quad9" },
+            // 1.4.1: Name / Blocks are what the page shows (no provider names - those are under Settings > About); Who is for the log
+            new DnsFilter { Id = "", Name = "Off", Blocks = "Nothing is blocked. Lookups go to the VPN's own DNS servers, as before.", Dns1 = Pbk.NordDns1, Dns2 = Pbk.NordDns2, Who = "NordVPN" },
+            new DnsFilter { Id = "adguard", Name = "Ads, trackers and malware", Blocks = "Blocks ad and tracker domains and known malware and phishing sites, in every app (games, launchers, browsers).", Dns1 = "94.140.14.14", Dns2 = "94.140.15.15", Who = "AdGuard" },
+            new DnsFilter { Id = "quad9", Name = "Malware only", Blocks = "Blocks known malware and phishing sites. Ads aren't touched - fewest surprises.", Dns1 = "9.9.9.9", Dns2 = "149.112.112.112", Who = "Quad9" },
         };
         public static DnsFilter Get(string id) { return All.FirstOrDefault(f => f.Id == (id ?? "")) ?? All[0]; }
         public static bool IsOn(string id) { return Get(id).Id != ""; }
@@ -56,7 +57,7 @@ namespace HallowVPN
         {
             var sp = PageBody("Threat protection", "Block ads, trackers and malware sites for every app - while you're connected, with no driver.");
             var cur = DnsFilters.Get(c.S.DnsFilter);
-            sp.Children.Add(Ui.Note("NordVPN's own Threat Protection does this with drivers inside Windows. Hallow VPN uses a filtering DNS service instead: a blocked site simply doesn't resolve. Nothing is installed and no admin is needed.", "Lilac", "LilacBg"));
+            sp.Children.Add(Ui.Note("Other VPN apps do this with drivers inside Windows. Hallow VPN uses a filtering DNS service instead: a blocked site simply doesn't resolve. Nothing is installed and no admin is needed.", "Lilac", "LilacBg"));
             foreach (var f in DnsFilters.All)
             {
                 var ff = f;
@@ -64,19 +65,19 @@ namespace HallowVPN
                 {
                     var r = c.SetDnsFilter(ff.Id);
                     BuildPage();
-                    Say(r ?? (ff.Id == "" ? "Threat protection is off - NordVPN's DNS again." : ff.Who + " DNS is on - it's used every time you connect."));
+                    Say(r ?? (ff.Id == "" ? "Threat protection is off - the VPN's own DNS again." : "Threat protection is on (" + ff.Name.ToLowerInvariant() + ") - it's used every time you connect."));
                 }));
             }
             if (c.Phase == Phase.On && c.DnsPending)
             {
-                sp.Children.Add(Ui.Note("The connection still uses the DNS it started with. Reconnect to switch to " + cur.Who + "'s DNS.", "Amber", "AmberBg"));
+                sp.Children.Add(Ui.Note("The connection still uses the DNS it started with. Reconnect to switch to the new setting.", "Amber", "AmberBg"));
                 sp.Children.Add(Wrap(Ui.Btn("Reconnect now", () => Act(c.Connect(c.CurrentTarget ?? Target.Parse(c.S.LastTarget), false)), true)));
             }
             if (c.S.SplitMode == Split.Only)
                 sp.Children.Add(Ui.Note("Split tunnel is set to \"Only these go through the VPN\", so Windows doesn't use the VPN for lookups and nothing is filtered. Pick \"Everything through the VPN\" on the Split tunnel page to use it.", "Amber", "AmberBg"));
             sp.Children.Add(Section("Good to know"));
             sp.Children.Add(Bullets(new[] {
-                "Lookups still go inside the VPN tunnel: your internet provider sees nothing, and " + (cur.Id == "" ? "the DNS service" : cur.Who) + " sees the Nord server's address, not yours.",
+                "Lookups still go inside the VPN tunnel: your internet provider sees nothing, and the DNS service sees the VPN server's address, not yours.",
                 "It works only while Hallow VPN is connected. Disconnected, Windows uses your normal network's DNS.",
                 "If a site or game login breaks, switch this off for a moment to check - a filter can block something it shouldn't.",
                 "The leak test still checks that every lookup goes through the VPN.",

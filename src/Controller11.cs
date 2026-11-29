@@ -65,11 +65,11 @@ namespace HallowVPN
                 string country; bool? prot; ip = Nord.ParseIp(json, out country, out prot);
                 var d = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>; object v;
                 if (d != null && d.TryGetValue("isp", out v)) isp = v as string;
-                if (ip == null) err = "Nord's IP check didn't say.";
+                if (ip == null) err = "The VPN's IP check didn't say.";
             }
             catch (Exception e)
             {
-                err = KillSwitchOn && Phase == Phase.On ? "The kill switch blocks traffic outside the VPN, so your real address can't be asked for while connected - that's the kill switch working." : "Couldn't ask Nord's IP check: " + e.Message;
+                err = KillSwitchOn && Phase == Phase.On ? "The kill switch blocks traffic outside the VPN, so your real address can't be asked for while connected - that's the kill switch working." : "Couldn't ask the VPN's IP check: " + e.Message;
             }
             RealIp = ip; RealIpIsp = isp; RealIpError = err; RealIpLoading = false;
             return err;
@@ -174,7 +174,7 @@ namespace HallowVPN
         {
             if (Phase != Phase.Off) return "Disconnect first - the connection is in use.";
             string host = S.LastServer, e;
-            if (host == null) { var l = Book.List(0, false, out e); if (l.Count == 0) return e ?? "No Nord server list yet - refresh it first."; host = l.OrderBy(x => x.Load).First().Host; }
+            if (host == null) { var l = Book.List(0, false, out e); if (l.Count == 0) return e ?? "No server list yet - refresh it first."; host = l.OrderBy(x => x.Load).First().Host; }
             var rm = Vpn.RemoveProfile(); if (rm != null) return rm;
             List<string> failed = null; List<string> routes = null;
             if (S.SplitMode == Split.Only) routes = Split.Routes(S.SplitRoutes, SnapMode || VpnSettings.Fake ? (Func<string, IPAddress[]>)(h => new[] { IPAddress.Parse("198.51.100.7") }) : Split.Dns, out failed);

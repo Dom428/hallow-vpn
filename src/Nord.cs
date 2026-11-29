@@ -339,9 +339,9 @@ namespace HallowVPN
         public static string Friendly(Exception e)
         {
             var w = e as WebException;
-            if (w != null && (w.Status == WebExceptionStatus.NameResolutionFailure || w.Status == WebExceptionStatus.ConnectFailure || w.Status == WebExceptionStatus.Timeout)) return "Couldn't reach Nord's server list (api.nordvpn.com) - check the internet connection.";
-            if (e is FormatException) return "Nord's server list came back in a form Hallow VPN doesn't understand (" + e.Message + ").";
-            return "Couldn't get Nord's server list: " + e.Message;
+            if (w != null && (w.Status == WebExceptionStatus.NameResolutionFailure || w.Status == WebExceptionStatus.ConnectFailure || w.Status == WebExceptionStatus.Timeout)) return "Couldn't reach the server list - check the internet connection. Details: api.nordvpn.com didn't answer.";
+            if (e is FormatException) return "The server list came back in a form Hallow VPN doesn't understand. Details: " + e.Message + ".";
+            return "Couldn't get the server list. Details: " + e.Message;
         }
     }
 

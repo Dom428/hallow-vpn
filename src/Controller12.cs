@@ -90,5 +90,7 @@ namespace HallowVPN
         public const string Auto = "auto", NordLynx = "nordlynx", Ikev2 = "ikev2";
         public static string Fix(string p) { var v = (p ?? "").Trim().ToLowerInvariant(); return v == NordLynx || v == Ikev2 ? v : Auto; }
         public static string Label(string p) { p = Fix(p); return p == NordLynx ? "NordLynx" : p == Ikev2 ? "IKEv2" : "Automatic"; }
+        // 1.4.1: the on-screen name of a connection's protocol (Controller.ProtoWg / ProtoIke); status.json and the pipe keep the real names
+        public static string Friendly(string proto) { return proto == Controller.ProtoWg ? "Fast tunnel" : "Compatible tunnel"; }
     }
 }

@@ -73,13 +73,13 @@ namespace HallowVPN
         {
             notes.Clear();
             string v = "ok";
-            if (protectedByNord == false) { notes.Add("Nord's IP check says your traffic doesn't come from a Nord server."); v = "fail"; }
-            else if (protectedByNord == null) { notes.Add("Nord's IP check didn't answer, so the public address couldn't be checked."); v = "warn"; }
+            if (protectedByNord == false) { notes.Add("The VPN's IP check says your traffic doesn't come from a VPN server."); v = "fail"; }
+            else if (protectedByNord == null) { notes.Add("The VPN's IP check didn't answer, so the public address couldn't be checked."); v = "warn"; }
             if (splitOnly) notes.Add("Split tunnel \"Only these\": DNS uses your normal connection on purpose.");
             else if (!dns.VpnHasDns) { notes.Add("The VPN connection has no DNS servers - lookups go to your normal network."); if (v == "ok") v = "warn"; }
-            else if (!dns.VpnFirst || !dns.AllVpnDnsThroughVpn) { notes.Add("Windows asks another network's DNS first - lookups may go around the VPN. Reconnect so Hallow VPN can set Nord's DNS."); if (v == "ok") v = "warn"; }
-            if (!splitOnly && dns.Outside.Count > 0) notes.Add("Windows can still fall back to " + string.Join(", ", dns.Outside.Take(3)) + " if Nord's DNS is slow (that's Windows' smart multi-homed name resolution; turning it off is a Group Policy, which needs admin).");
-            if (ipv6 && !killSwitch) { notes.Add("This PC has IPv6 internet. Nord's IKEv2 carries IPv4 only, so IPv6 traffic can go around the VPN. The kill switch blocks public IPv6."); if (v == "ok") v = "warn"; }
+            else if (!dns.VpnFirst || !dns.AllVpnDnsThroughVpn) { notes.Add("Windows asks another network's DNS first - lookups may go around the VPN. Reconnect so Hallow VPN can set the VPN's DNS."); if (v == "ok") v = "warn"; }
+            if (!splitOnly && dns.Outside.Count > 0) notes.Add("Windows can still fall back to " + string.Join(", ", dns.Outside.Take(3)) + " if the VPN's DNS is slow (that's Windows' smart multi-homed name resolution; turning it off is a Group Policy, which needs admin).");
+            if (ipv6 && !killSwitch) { notes.Add("This PC has IPv6 internet. The compatible tunnel carries IPv4 only, so IPv6 traffic can go around the VPN. The kill switch blocks public IPv6."); if (v == "ok") v = "warn"; }
             return v;
         }
 

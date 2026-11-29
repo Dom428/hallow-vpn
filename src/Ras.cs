@@ -113,15 +113,15 @@ namespace HallowVPN
         {
             switch (code)
             {
-                case 691: return "Nord didn't accept the service username or password (error 691). Copy them again from Nord's website - they are NOT your Nord login.";
-                case 13801: return "Windows doesn't trust the server's certificate (error 13801). Install NordVPN's root certificate on the Account page.";
-                case 13806: case 13817: return "Windows couldn't check the server's certificate (error " + code + "). Install NordVPN's root certificate on the Account page.";
-                case 809: return "The connection couldn't get through (error 809): a firewall or router is blocking IKEv2 (UDP 500 and 4500).";
+                case 691: return "Your VPN account didn't accept the service username or password (error 691). Copy them again (the Account page says where) - they are NOT your Nord login.";
+                case 13801: return "Windows doesn't trust the server's certificate (error 13801). Install the VPN's root certificate on the Account page.";
+                case 13806: case 13817: return "Windows couldn't check the server's certificate (error " + code + "). Install the VPN's root certificate on the Account page.";
+                case 809: return "The connection couldn't get through (error 809): a firewall or router is blocking the compatible tunnel (UDP 500 and 4500).";
                 case 868: return "Windows couldn't look up the server's name (error 868). Check the internet connection.";
                 case 800: return "Couldn't reach the server (error 800). Try another server.";
                 case 623: return "The Windows VPN profile is missing (error 623) - it's set up again on the next connect.";
                 case 631: case 831: case 815: case 629: return "The connection was ended (error " + code + ").";
-                case 13868: return "The server and Windows couldn't agree on the encryption (error 13868). Click \"Recreate the VPN profile\" on Fix my connection - it sets the encryption Nord expects.";
+                case 13868: return "The server and Windows couldn't agree on the encryption (error 13868). Click \"Recreate the VPN profile\" on Fix my connection - it sets the encryption the VPN servers expect.";
                 case 720: return "Windows couldn't set up the connection's network settings (error 720).";
             }
             return "Windows' VPN client reported error " + code + ".";
@@ -212,7 +212,7 @@ namespace HallowVPN
             for (int i = 0; i < total; i++) Marshal.WriteByte(p, i, 0);
             Marshal.WriteInt32(p, 0, total); Marshal.WriteInt32(p, so, eapSize); Marshal.WriteIntPtr(p, po, eap);
             size = total; return p;
-        }        public const string NeedsWindowsLogin = "Windows needs to remember your Nord login once (error 691): click \"Sign in through Windows\" on the Connection page, paste the same service username and password, and keep \"Save\" ticked. After that Hallow VPN connects by itself.";
+        }        public const string NeedsWindowsLogin = "Windows needs to remember your VPN login once (error 691): click \"Sign in through Windows\" on the Connection page, paste the same service username and password, and keep \"Save\" ticked. After that Hallow VPN connects by itself.";
         // Windows' own dial dialog for the entry (per-user, no admin): the user types the service login once and Windows saves it
         // 1.2.6: the box opened BEHIND Hallow VPN's window - so Hallow VPN (the foreground app, the user just clicked) lets it take the
         // foreground and brings its window to the front once it appears; closed() runs (on a background thread) when the box is gone.

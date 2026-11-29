@@ -106,15 +106,15 @@ namespace HallowVPN
         }
         public static readonly string[] Limits = {
             "It works by connection type (Wi-Fi / wired) and address, not by program - Windows Firewall rules can't tell which app sends what through the VPN.",
-            "IKEv2 (UDP 500 and 4500) and NordLynx (UDP 51820) can still reach ANY address: limiting them to the server you use would mean changing the rules - and so asking Windows (UAC) - every time you switch servers.",
-            "DNS (port 53) to public addresses goes only to NordVPN's two DNS servers. Your router's DNS is a private address, so Windows can still look up Nord's servers before the VPN is up. If your network uses a PUBLIC DNS server (say 1.1.1.1), IKEv2 can't look up its server while the kill switch is on - use NordLynx (it connects by address) or set that network's DNS back to automatic.",
-            "All public IPv6 is blocked (Nord's IKEv2 and NordLynx carry IPv4 only), DNS included.",
-            "Your home network, Tailscale addresses and link-local addresses stay reachable, and so does the NordLynx tunnel itself (its address 10.5.0.2 is left out).",
-            "Only TCP, UDP and ICMP are blocked; rarer IP protocols are not (IKEv2 needs ESP, and one rule per protocol would be hundreds of rules).",
+            "The tunnels' own ports (UDP 500 and 4500 for the compatible tunnel, UDP 51820 for the fast tunnel) can still reach ANY address: limiting them to the server you use would mean changing the rules - and so asking Windows (UAC) - every time you switch servers.",
+            "DNS (port 53) to public addresses goes only to the VPN's two DNS servers. Your router's DNS is a private address, so Windows can still look up the VPN servers before the VPN is up. If your network uses a PUBLIC DNS server (say 1.1.1.1), the compatible tunnel can't look up its server while the kill switch is on - use the fast tunnel (it connects by address) or set that network's DNS back to automatic.",
+            "All public IPv6 is blocked (both tunnels carry IPv4 only), DNS included.",
+            "Your home network, private-network addresses and link-local addresses stay reachable, and so does the fast tunnel itself (its address 10.5.0.2 is left out).",
+            "Only TCP, UDP and ICMP are blocked; rarer IP protocols are not (the compatible tunnel needs ESP, and one rule per protocol would be hundreds of rules).",
             "Windows Firewall has no rule order: a block always wins over an allow, so this is done by blocking everything else - no app's own \"allow\" rule can punch through it.",
             "Covered: Wi-Fi and wired. A mobile-broadband (cellular) adapter is a separate type in Windows - not covered or tested.",
             "It only works while Windows Firewall is on.",
-            "While it's installed, no VPN = no internet - also for games. So \"disconnect while gaming\" switches to a low-ping server instead, and Home mode (Tailscale) needs it removed first." };
+            "While it's installed, no VPN = no internet - also for games. So \"disconnect while gaming\" switches to a low-ping server instead, and Home mode needs it removed first." };
 
         // ---- elevated helper (runs inside "HallowVPN.exe --elevated <cmd>" after the user accepted UAC)
         static int Netsh(string args, StringBuilder log)
@@ -254,13 +254,13 @@ namespace HallowVPN
             {
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 byte[] data; using (var wc = new WebClient()) { wc.Headers[HttpRequestHeader.UserAgent] = "HallowVPN/" + Program.Version; data = wc.DownloadData(NordCa.Url); }
-                if (data.Length > 16384) return "Nord's file is bigger than a certificate - not using it.";
+                if (data.Length > 16384) return "The downloaded file is bigger than a certificate - not using it.";
                 var c = new X509Certificate2(data);
                 var why = NordCa.Check(c, DateTime.Now); if (why != null) return why;
                 Directory.CreateDirectory(VpnSettings.Dir); File.WriteAllBytes(NordCa.FilePath, c.RawData);
                 thumbprint = c.Thumbprint; return null;
             }
-            catch (Exception e) { return "Couldn't get Nord's certificate from downloads.nordcdn.com: " + e.Message; }
+            catch (Exception e) { return "Couldn't get the VPN certificate. Details: downloads.nordcdn.com - " + e.Message; }
         }
         public string Install() { return Elevated.Run("ca-install"); }
         public string Remove() { return Elevated.Run("ca-remove"); }
@@ -291,7 +291,7 @@ namespace HallowVPN
                 using (var p = Process.Start(psi))
                 {
                     if (!p.WaitForExit(120000)) return "Windows took too long.";
-                    if (p.ExitCode == 6) return "Windows asked with another account's permission, so the NordLynx key (encrypted for YOUR Windows account) couldn't be read. NordLynx needs your own account to be an administrator.";
+                    if (p.ExitCode == 6) return "Windows asked with another account's permission, so the fast-tunnel key (encrypted for YOUR Windows account) couldn't be read. The fast tunnel needs your own account to be an administrator.";
                     return p.ExitCode == 0 ? null : "It didn't work (code " + p.ExitCode + "). Details: " + Path.Combine(VpnSettings.Dir, "elevated.log");
                 }
             }

@@ -35,12 +35,12 @@ namespace HallowVPN
         // the certificate: download on click, check, show the fingerprint, then Windows asks (UAC) - the user's click
         void InstallCa()
         {
-            Say("Getting NordVPN's root certificate from downloads.nordcdn.com...");
+            Say("Getting the VPN certificate...");
             c.CaFetchAsync((err, thumb) =>
             {
                 if (err != null) { Say(err); Dialogs.Info(this, "Not installed", err); return; }
                 if (!Dialogs.Confirm(this, "Install NordVPN's root certificate?", "Subject: NordVPN Root CA (self-signed, a certificate authority)\nSHA-1 fingerprint: " + thumb + "\n\nIt goes into this computer's Trusted Root store so Windows accepts Nord's IKEv2 servers. Windows will ask for permission (UAC). You can remove it on the Account page any time.", "Install (asks Windows)", false)) return;
-                c.CaChangeAsync(true, e2 => Say(e2 ?? "NordVPN's root certificate is installed."));
+                c.CaChangeAsync(true, e2 => Say(e2 ?? "The VPN certificate is installed."));
             });
         }
 
@@ -67,14 +67,14 @@ namespace HallowVPN
                     Ui.Muted("Service username", 12, 4), user, new Border { Height = 8 }, Ui.Muted("Service password", 12, 4), pass, save));
             }
             // 2 - certificate
-            if (!c.CaChecked) sp.Children.Add(Step("busy", "2  NordVPN's root certificate", "Checking…"));
-            else if (c.CaInstalled) sp.Children.Add(Step("ok", "2  NordVPN's root certificate", "Installed - Windows trusts Nord's servers."));
+            if (!c.CaChecked) sp.Children.Add(Step("busy", "2  The VPN certificate", "Checking…"));
+            else if (c.CaInstalled) sp.Children.Add(Step("ok", "2  The VPN certificate", "Installed - Windows trusts the VPN servers."));
             else
             {
-                var b = Ui.Btn("Install Nord's certificate (asks Windows)", InstallCa, true); b.HorizontalAlignment = HorizontalAlignment.Left;
+                var b = Ui.Btn("Install the VPN certificate (asks Windows)", InstallCa, true); b.HorizontalAlignment = HorizontalAlignment.Left;
                 var again = Ui.Btn("Check again", () => c.CheckAdminThings());
-                sp.Children.Add(Step("fail", "2  NordVPN's root certificate",
-                    "Missing. Without it Windows refuses Nord's servers with error 13801. Click Install: Hallow VPN downloads it from Nord, checks it and shows its fingerprint, then Windows asks for permission (UAC) - that click is yours. It's the only step that needs it.",
+                sp.Children.Add(Step("fail", "2  The VPN certificate",
+                    "Missing. Without it Windows refuses the VPN servers with error 13801. Click Install: Hallow VPN downloads NordVPN's root certificate, checks it and shows its fingerprint, then Windows asks for permission (UAC) - that click is yours. It's the only step that needs it.",
                     Wrap(b, again)));
             }
             // 3 - test
@@ -82,7 +82,7 @@ namespace HallowVPN
             string st = c.SetupTest, status, text; var under = new List<UIElement>();
             if (st == "pass" || (c.Phase == Phase.On && st == null && c.S.SetupDone))
             {
-                status = "ok"; text = "Passed: connected to " + (c.Current != null ? c.Current.Name + " (" + c.Current.Host + ")" : "Nord") + ". Your traffic now goes through Nord. You're set up - Hallow VPN won't show this screen by itself any more.";
+                status = "ok"; text = "Passed: connected to " + (c.Current != null ? c.Current.Name : "a server") + ". Your traffic now goes through Hallow VPN. You're set up - Hallow VPN won't show this screen by itself any more.";
                 if (c.Phase == Phase.On) under.Add(Wrap(Go("connect", "Open the Connection page"), Ui.Danger("Disconnect", () => c.Disconnect(true))));
             }
             else if (st == "running" || c.Phase == Phase.Connecting) { status = "busy"; text = "Testing: picking the fastest server, then Windows dials it…"; }
@@ -90,11 +90,11 @@ namespace HallowVPN
             else
             {
                 status = ready ? "pending" : "pending";
-                text = ready ? "Connects to the fastest Nord server and says whether it worked." : "Do steps 1 and 2 first.";
+                text = ready ? "Connects to the fastest server and says whether it worked." : "Do steps 1 and 2 first.";
                 var t = Ui.Btn("Test connection to Fastest", () => Act(c.StartSetupTest()), ready && c.Home.Current == null); t.IsEnabled = ready && c.Home.Current == null; t.HorizontalAlignment = HorizontalAlignment.Left; under.Add(t);
             }
             sp.Children.Add(Step(status, "3  Test connection", text, under.ToArray()));
-            sp.Children.Add(Ui.Muted("Everything but step 2 works without admin. Nothing is sent anywhere except to Nord.", 11.5));
+            sp.Children.Add(Ui.Muted("Everything but step 2 works without admin. Nothing is sent anywhere except to your VPN service.", 11.5));
             return Scroll(sp);
         }
 
@@ -156,10 +156,10 @@ namespace HallowVPN
             {
                 n++; var below = new List<UIElement>();
                 if (s.Id == "account" && s.Status == "fail") below.Add(Wrap(Go("setup", "Open the setup")));
-                if (s.Id == "certificate" && s.Status == "fail") { var b = Ui.Btn("Install Nord's certificate (asks Windows)", InstallCa, true); below.Add(Wrap(b)); }
+                if (s.Id == "certificate" && s.Status == "fail") { var b = Ui.Btn("Install the VPN certificate (asks Windows)", InstallCa, true); below.Add(Wrap(b)); }
                 if (s.Id == "blockers" && s.Status == "fail") below.Add(Wrap(Go("home", "Open Home")));
-                if (s.Repair == "profile") { var b = Ui.Btn("Recreate the VPN profile", () => { Say("Setting up the \"Hallow VPN\" profile again…"); c.RepairAsync("profile", e => Say(e ?? "The profile is set up again, with Nord's DNS.")); }); b.IsEnabled = c.Phase == Phase.Off; below.Add(Wrap(b)); }
-                if (s.Repair == "servers") below.Add(Wrap(Ui.Btn("Refresh the server list", () => { Say("Asking Nord for servers…"); c.RepairAsync("servers", e => Say(e ?? "Server list refreshed.")); })));
+                if (s.Repair == "profile") { var b = Ui.Btn("Recreate the VPN profile", () => { Say("Setting up the \"Hallow VPN\" profile again…"); c.RepairAsync("profile", e => Say(e ?? "The profile is set up again, with the VPN's DNS.")); }); b.IsEnabled = c.Phase == Phase.Off; below.Add(Wrap(b)); }
+                if (s.Repair == "servers") below.Add(Wrap(Ui.Btn("Refresh the server list", () => { Say("Getting the server list…"); c.RepairAsync("servers", e => Say(e ?? "Server list refreshed.")); })));
                 sp.Children.Add(Step(s.Status, n + "  " + s.Title, s.Text, below.ToArray()));
             }
             if (c.DiagAt != null) sp.Children.Add(Ui.Muted("Checked " + Fmt.Ago(c.DiagAt.Value, DateTime.Now) + ". Repairs that need admin aren't offered here: the certificate and the kill switch always ask Windows (UAC) on their own pages.", 11.5));
@@ -203,20 +203,20 @@ namespace HallowVPN
             head.Children.Add(Ui.T(st == null ? "Checking…" : st == "ok" ? "No leaks found" : st == "warn" ? "Mostly protected - see below" : "Leaking - your traffic isn't protected", 15, true));
             card.Children.Add(head);
             var g = new StackPanel { Margin = new Thickness(32, 6, 0, 0) };
-            g.Children.Add(KV("VPN address", c.PublicIp ?? "-", c.IpProtected == true ? "Nord says: protected" : c.IpProtected == false ? "Nord says: NOT protected" : "Nord's IP check"));
+            g.Children.Add(KV("VPN address", c.PublicIp ?? "-", c.IpProtected == true ? "the VPN says: protected" : c.IpProtected == false ? "the VPN says: NOT protected" : "the VPN's IP check"));
             if (c.LeakDns != null) g.Children.Add(KV("DNS", c.LeakDns.Vpn.Count > 0 ? string.Join(", ", c.LeakDns.Vpn) : "-", c.LeakDns.VpnFirst && c.LeakDns.AllVpnDnsThroughVpn ? "through the VPN, asked first" : "not asked first"));
             var real = c.RealIpLoading ? (FrameworkElement)Ui.Muted("asking…", 12.5) : c.RealIp != null ? (FrameworkElement)Ui.T(c.RealIp + (c.RealIpIsp != null ? "   " + c.RealIpIsp : ""), 12.5) : c.RealIpError != null ? (FrameworkElement)Ui.Muted(c.RealIpError, 12) : null;
             if (real == null)
             {
                 var b = Ui.Btn("Show my real IP", () => c.FetchRealIp()); b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0);
-                b.ToolTip = "Asks Nord's IP check once through your normal connection (outside the VPN), so you can compare. Not saved anywhere.";
+                b.ToolTip = "Asks the VPN's IP check once through your normal connection (outside the VPN), so you can compare. Not saved anywhere.";
                 real = b;
             }
             g.Children.Add(KV("Your real IP", real));
             if (real is Button) g.Children.Add(Ui.Muted("Only when you click: that one question goes out through your normal connection, on purpose, so you can compare. It isn't saved or shared.", 11.5));
             card.Children.Add(g);
             if (c.LeakNotes.Count > 0) { var b = Bullets(c.LeakNotes); ((FrameworkElement)b).Margin = new Thickness(32, 8, 0, 0); card.Children.Add(b); }
-            var foot = Ui.Muted((c.LeakAt != null ? "Checked " + Fmt.Ago(c.LeakAt.Value, c.Now()) + ". " : "") + "Uses Nord's IP check and Windows' own DNS settings - no third-party test sites. WebRTC is a browser thing: Hallow VPN can't test it, but with \"Everything through the VPN\" the addresses a browser could reveal are the VPN's.", 11.5);
+            var foot = Ui.Muted((c.LeakAt != null ? "Checked " + Fmt.Ago(c.LeakAt.Value, c.Now()) + ". " : "") + "Uses the VPN's own IP check and Windows' own DNS settings - no third-party test sites. WebRTC is a browser thing: Hallow VPN can't test it, but with \"Everything through the VPN\" the addresses a browser could reveal are the VPN's.", 11.5);
             foot.Margin = new Thickness(32, 8, 0, 0); card.Children.Add(foot);
             var again = Ui.Btn("Run the leak test again", () => { c.FetchIp(); }); again.Margin = new Thickness(32, 10, 0, 0); again.HorizontalAlignment = HorizontalAlignment.Left;
             card.Children.Add(again);

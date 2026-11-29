@@ -23,12 +23,12 @@ namespace HallowVPN
         public bool Exiting;
         public static readonly string[][] Pages = {
             new[] { "connect", "Connection", "power-off" }, new[] { "setup", "First-run setup", "list-check" }, new[] { "servers", "Servers", "globe" }, new[] { "split", "Split tunnel", "code-branch" },
-            new[] { "gaming", "Gaming", "gamepad" }, new[] { "auto", "Auto-connect", "wifi" }, new[] { "killswitch", "Kill switch", "shield-halved" }, new[] { "protection", "Threat protection", "link-slash" }, new[] { "home", "Home (Tailscale)", "house" },
-            new[] { "account", "Account", "key" }, new[] { "nordlynx", "NordLynx", "bolt" }, new[] { "fix", "Fix my connection", "stethoscope" }, new[] { "settings", "Settings", "gear" } };
+            new[] { "gaming", "Gaming", "gamepad" }, new[] { "auto", "Auto-connect", "wifi" }, new[] { "killswitch", "Kill switch", "shield-halved" }, new[] { "protection", "Threat protection", "link-slash" }, new[] { "home", "Home", "house" },
+            new[] { "account", "Account", "key" }, new[] { "nordlynx", "Fast tunnel", "bolt" }, new[] { "fix", "Fix my connection", "stethoscope" }, new[] { "settings", "Settings", "gear" } };
         public static string PageId(string s)
         {
             var v = (s ?? "").Trim().ToLowerInvariant().Replace(" ", "");
-            if (v == "connection" || v == "status") v = "connect"; if (v == "kill" || v == "firewall") v = "killswitch"; if (v == "threat" || v == "threatprotection" || v == "adblock" || v == "dns" || v == "malware") v = "protection"; if (v == "tailscale") v = "home"; if (v == "wireguard" || v == "protocol" || v == "protocols") v = "nordlynx"; if (v == "game" || v == "games") v = "gaming";
+            if (v == "connection" || v == "status") v = "connect"; if (v == "kill" || v == "firewall") v = "killswitch"; if (v == "threat" || v == "threatprotection" || v == "adblock" || v == "dns" || v == "malware") v = "protection"; if (v == "tailscale") v = "home"; if (v == "wireguard" || v == "protocol" || v == "protocols" || v == "fasttunnel" || v == "tunnel") v = "nordlynx"; if (v == "game" || v == "games") v = "gaming";
             if (v == "splittunnel" || v == "splittunneling" || v == "splittunnelling") v = "split";
             if (v == "firstrun" || v == "first-runsetup" || v == "wizard" || v == "start") v = "setup";
             if (v == "fixmyconnection" || v == "diagnose" || v == "diagnosis" || v == "checks") v = "fix";
@@ -206,7 +206,7 @@ namespace HallowVPN
         {
             if (meter == null) return;
             var state = c.Phase == Phase.On ? "CONNECTED" + (c.Current != null ? " · " + c.Current.Short : "") : c.Phase == Phase.Connecting ? "CONNECTING" : c.Phase == Phase.Disconnecting ? "DISCONNECTING" : c.PausedForGame ? "PAUSED FOR GAME" : "NOT CONNECTED";
-            meter.Text = (c.Phase == Phase.On ? c.Proto : c.ProtoFor(false)) + "  ·  kill switch " + (c.KillSwitchOn ? "on" : "off") + "  ·  " + Split.Label(c.S.SplitMode).ToLowerInvariant();
+            meter.Text = Protocols.Friendly(c.Phase == Phase.On ? c.Proto : c.ProtoFor(false)).ToLowerInvariant() + "  ·  kill switch " + (c.KillSwitchOn ? "on" : "off") + "  ·  " + Split.Label(c.S.SplitMode).ToLowerInvariant();
             if (stateBtn != null)
             {   // 1.4: the state in the top bar - a coloured dot and a word, on every page
                 var key = c.Phase == Phase.On ? "Green" : c.Phase == Phase.Off ? (c.PausedForGame ? "Lilac" : "Faint") : "Amber";
@@ -265,7 +265,7 @@ namespace HallowVPN
             t.Click += (s, e) => click(); return t;
         }
         // a choice card: a chip-like button with a title and a muted line
-        Border Choice(string title, string text, bool on, Action pick)
+        Border Choice(string title, string text, bool on, Action pick, string tip = null)
         {
             var sp = new StackPanel();
             var top = new StackPanel { Orientation = Orientation.Horizontal };
@@ -277,6 +277,7 @@ namespace HallowVPN
             var b = new Border { Child = sp, Background = on ? Ui.R("PanelHi") : Ui.R("Panel"), BorderBrush = on ? Ui.R("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8), Cursor = System.Windows.Input.Cursors.Hand };
             if (!on) { b.MouseEnter += (s, e) => b.Background = Ui.R("PanelHi"); b.MouseLeave += (s, e) => b.Background = Ui.R("Panel"); }
             b.MouseLeftButtonUp += (s, e) => pick();
+            if (tip != null) b.ToolTip = tip;   // 1.4.1: the technical name, for those who want it
             return b;
         }
         Button Go(string page, string label) { return Ui.Btn(label, () => Show(page)); }
@@ -285,21 +286,21 @@ namespace HallowVPN
         // ================= Connection
         FrameworkElement ConnectPage()
         {
-            var sp = PageBody("Connection", "Your NordVPN subscription through Windows' own IKEv2 client, or NordLynx through the official WireGuard for Windows - no NordVPN app.");
-            if (!c.HasAccount) { sp.Children.Add(Ui.Note("Add your Nord SERVICE credentials first. They're on Nord's website (NordVPN > Set up NordVPN manually) and are not your Nord login.", "Amber", "AmberBg")); sp.Children.Add(Wrap(Go("account", "Open Account"))); }
-            if (c.CaChecked && !c.CaInstalled) { sp.Children.Add(Ui.Note("Windows doesn't trust Nord's servers yet: NordVPN's root certificate isn't installed. Without it, connecting fails with error 13801. Install it on the Account page (Windows asks for permission).", "Amber", "AmberBg")); }
-            if (c.Home.Current != null) sp.Children.Add(Ui.Note("Home mode is on: your traffic goes through " + c.Home.Current.Name + " (Tailscale). Stop it on the Home page to use Nord.", "Lilac", "LilacBg"));
-            if (!c.S.SetupDone && c.Phase != Phase.On) { sp.Children.Add(Ui.Note("First time? The setup walks you through it: your service credentials, Nord's certificate, then a test connection.", "Lilac", "LilacBg")); sp.Children.Add(Wrap(Go("setup", "Open the setup"))); sp.Children.Add(new Border { Height = 10 }); }
+            var sp = PageBody("Connection", "Hallow VPN sends your traffic through a secure tunnel - Windows' own VPN client, or the fast tunnel. No other VPN app needed.");
+            if (!c.HasAccount) { sp.Children.Add(Ui.Note("Add your VPN account's service credentials first - the Account page says where to find them.", "Amber", "AmberBg")); sp.Children.Add(Wrap(Go("account", "Open Account"))); }
+            if (c.CaChecked && !c.CaInstalled) { sp.Children.Add(Ui.Note("Windows doesn't trust the VPN servers yet: the VPN certificate isn't installed. Without it, connecting fails with error 13801. Install it on the Account page (Windows asks for permission).", "Amber", "AmberBg")); }
+            if (c.Home.Current != null) sp.Children.Add(Ui.Note("Home mode is on: your traffic goes through " + c.Home.Current.Name + " (private network). Stop it on the Home page to use Hallow VPN.", "Lilac", "LilacBg"));
+            if (!c.S.SetupDone && c.Phase != Phase.On) { sp.Children.Add(Ui.Note("First time? The setup walks you through it: your service credentials, the VPN certificate, then a test connection.", "Lilac", "LilacBg")); sp.Children.Add(Wrap(Go("setup", "Open the setup"))); sp.Children.Add(new Border { Height = 10 }); }
             // Nord's IKEv2 login (EAP) only works with a login Windows saved itself - one sign-in through Windows' own dialog (1.2.5)
             bool winLogin = c.HasAccount && c.ProtoFor(false) != Controller.ProtoWg && c.WindowsLogin();
             if (c.HasAccount && c.Phase == Phase.Off && c.ProtoFor(false) != Controller.ProtoWg && !winLogin)
             {
-                sp.Children.Add(Ui.Note("One-time step: Windows has to remember your Nord login itself (Nord's sign-in type only works that way). Click below - a Windows box opens in front of this window. Paste the same service username and password into it, keep \"Save\" ticked and click Connect. After that Hallow VPN connects, reconnects and auto-connects by itself. Windows keeps it encrypted for your Windows user.", "Amber", "AmberBg"));
+                sp.Children.Add(Ui.Note("One-time step: Windows has to remember your VPN login itself (the VPN's sign-in type only works that way). Click below - a Windows box opens in front of this window. Paste the same service username and password into it, keep \"Save\" ticked and click Connect. After that Hallow VPN connects, reconnects and auto-connects by itself. Windows keeps it encrypted for your Windows user.", "Amber", "AmberBg"));
                 var sign = Ui.Btn("Sign in through Windows (opens a Windows box)", () => { Say("Getting the \"Hallow VPN\" connection ready…"); c.RepairAsync("profile", e => { if (e != null) { Say(e); return; } Say(Ras.WindowsSignIn(WindowsVpn.Phonebook, () => Dispatcher.BeginInvoke(new Action(() => c.Poke()))) ?? "Windows' sign-in box is open in front of this window (if you don't see it, check the taskbar): paste the service username and password, tick Save (Me only), click Connect."); }); });
                 sp.Children.Add(Wrap(sign)); sp.Children.Add(new Border { Height = 10 });
             }
-            else if (winLogin && c.Phase == Phase.Off) sp.Children.Add(Ui.Muted("Windows has your Nord login saved - Hallow VPN uses it to connect (IKEv2).", 12, 6));   // 1.2.6
-            if (c.Ipv6 && !c.KillSwitchOn && c.S.SplitMode != Split.Only) sp.Children.Add(Ui.Note("This PC has IPv6 internet. Nord's IKEv2 carries IPv4 only, so IPv6 traffic can go around the VPN. The kill switch blocks public IPv6 (Kill switch page).", "Amber", "AmberBg"));
+            else if (winLogin && c.Phase == Phase.Off) sp.Children.Add(Ui.Muted("Windows has your VPN login saved - Hallow VPN uses it to connect.", 12, 6));   // 1.2.6
+            if (c.Ipv6 && !c.KillSwitchOn && c.S.SplitMode != Split.Only) sp.Children.Add(Ui.Note("This PC has IPv6 internet. The compatible tunnel carries IPv4 only, so IPv6 traffic can go around the VPN. The kill switch blocks public IPv6 (Kill switch page).", "Amber", "AmberBg"));
 
             // the status card
             var card = new Grid(); card.ColumnDefinitions.Add(new ColumnDefinition()); card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -324,11 +325,11 @@ namespace HallowVPN
             if (c.Phase == Phase.On)
             {
                 var g = new StackPanel { Margin = new Thickness(26, 0, 0, 0) };
-                if (c.Current != null) g.Children.Add(KV("Server", c.Current.Host, c.Current.Country));
-                g.Children.Add(c.Proto == Controller.ProtoWg ? KV("Protocol", "NordLynx", "WireGuard for Windows, tunnel " + NordLynx.Tunnel) : KV("Protocol", "IKEv2", "Windows' built-in client (EAP-MSCHAPv2)"));
+                if (c.Current != null) { var sv = KV("Server", c.Current.Short, c.Current.Country); sv.ToolTip = c.Current.Host; g.Children.Add(sv); }   // 1.4.1: the full host name in the tooltip
+                g.Children.Add(c.Proto == Controller.ProtoWg ? KV("Tunnel", "Fast", "the quickest choice; asks Windows on connect") : KV("Tunnel", "Compatible", "Windows' built-in VPN client"));
                 clock = new TextBlock { FontFamily = Ui.Mono, FontSize = 12.5, Text = c.Since == null ? "-" : Fmt.Span(c.Now() - c.Since.Value) };
                 g.Children.Add(KV("Connected for", clock));
-                g.Children.Add(KV("Public IP", c.IpLoading ? "checking…" : c.PublicIp ?? "-", (c.IpProtected == true ? "protected, " : "") + (c.IpCountry != null ? c.IpCountry + " · " : "") + "Nord's IP check (api.nordvpn.com), only while connected"));
+                g.Children.Add(KV("Public IP", c.IpLoading ? "checking…" : c.PublicIp ?? "-", (c.IpProtected == true ? "protected, " : "") + (c.IpCountry != null ? c.IpCountry + " · " : "") + "the VPN's own IP check, only while connected"));
                 if (c.Current != null && c.Current.Load >= 0) g.Children.Add(KV("Load", Ui.Row(Ui.LoadBar(c.Current.Load, 80), Pad(Ui.Num("  " + c.Current.Load + "%", 12.5)))));
                 if (c.Current != null && c.Current.Ping >= 0) g.Children.Add(KV("Ping", Fmt.Ms(c.Current.Ping), "measured by this PC before connecting"));
                 g.Children.Add(HealthRows());
@@ -444,7 +445,7 @@ namespace HallowVPN
                     var b = new Button { Style = Ui.S("Nav"), Content = row, Tag = sel == id ? "on" : null, Padding = new Thickness(12, 5, 12, 5) };
                     b.Click += (s, e) => { sel = id; BuildPage(); }; cl.Children.Add(b);
                 }
-                if (cl.Children.Count == 1) cl.Children.Add(Ui.Muted(c.Book.Countries.Count == 0 ? "Loading Nord's country list…" : "No country matches.", 12));
+                if (cl.Children.Count == 1) cl.Children.Add(Ui.Muted(c.Book.Countries.Count == 0 ? "Loading the country list…" : "No country matches.", 12));
             };
             fillCountries();
             search.TextChanged += (s, e) => { countryFilter = search.Text.Trim(); hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; fillCountries(); };
@@ -461,13 +462,13 @@ namespace HallowVPN
             if (sel.StartsWith("country:")) { var co = c.Book.Countries.FirstOrDefault(x => "country:" + x.Code == sel); title = co != null ? co.Name : sel.Substring(8); }
             var tsp = new StackPanel();
             tsp.Children.Add(Ui.T(title, 22, true, null, 4));
-            string about = sel == "fastest" ? "Nord's recommended IKEv2 servers for where you are, ordered by the ping this PC measures plus their load."
+            string about = sel == "fastest" ? "Recommended servers for where you are, ordered by the ping this PC measures plus their load."
                 : sel == "gaming" ? "Nearby, quiet servers: under 40% load, then the lowest ping this PC measures. What \"Best for gaming\" connects to."
-                : sel == "p2p" ? "Nord's P2P servers (the servers Nord allows torrenting on), ordered by ping plus load. What \"Best for torrents\" and Hallow Torrents' \"connect p2p\" use."
+                : sel == "p2p" ? "Servers that allow torrenting (P2P), ordered by ping plus load. What \"Best for torrents\" and Hallow Torrents' \"connect p2p\" use."
                 : sel == "favourites" ? "Servers you starred. Click the star on any server to add it."
-                : "Nord's recommended IKEv2 servers in this country, ordered by ping plus load.";
+                : "Recommended servers in this country, ordered by ping plus load.";
             tsp.Children.Add(Ui.Muted(about, 12));
-            if (sel != "favourites") tsp.Children.Add(Ui.Muted((listFetched != null && shownKey == KeyFor(sel) ? "List from " + Fmt.Ago(listFetched.Value, DateTime.Now) + " · " : "") + "cached, refreshed from api.nordvpn.com at most every 3 hours · pings measured by this PC (ICMP, or TCP 443)", 11.5));
+            if (sel != "favourites") tsp.Children.Add(Ui.Muted((listFetched != null && shownKey == KeyFor(sel) ? "List from " + Fmt.Ago(listFetched.Value, DateTime.Now) + " · " : "") + "cached, refreshed at most every 3 hours · pings measured by this PC (ICMP, or TCP 443)", 11.5));
             top.Children.Add(tsp);
             DockPanel.SetDock(top, Dock.Top); right.Children.Add(top);
             if (listError != null && shownKey == KeyFor(sel)) { var n = Ui.Note(listError, "Amber", "AmberBg"); DockPanel.SetDock(n, Dock.Top); right.Children.Add(n); }
@@ -486,7 +487,7 @@ namespace HallowVPN
                 if (sel == "gaming" && l.Count == 0) l = shown.OrderBy(s => s.Ping >= 0 ? s.Ping : 9999).ToList();
                 bool first = true;
                 foreach (var s in l) { list.Children.Add(ServerRow(s, first)); first = false; }
-                if (l.Count == 0) list.Children.Add(Ui.Muted("Nord sent no servers.", 12.5));
+                if (l.Count == 0) list.Children.Add(Ui.Muted("No servers came back.", 12.5));
             }
             right.Children.Add(Scroll(list));
             grid.Children.Add(right);
@@ -510,7 +511,9 @@ namespace HallowVPN
             if (best) { var p = Ui.Pill(sel == "gaming" ? "best for gaming" : sel == "p2p" ? "best for torrents" : "fastest", "AccentBrush", "AccentGlow"); p.Margin = new Thickness(0, 1, 6, 1); nl.Children.Add(p); }
             if (s.P2P && sel != "p2p") { var p = Ui.Pill("P2P", "Lilac", "LilacBg"); p.Margin = new Thickness(0, 1, 6, 1); nl.Children.Add(p); }
             name.Children.Add(nl);
-            name.Children.Add(Ui.Muted(s.Host + (s.City != null ? " · " + s.City : ""), 11.5));
+            // 1.4.1: city and the short server name; the full host name only in the tooltip
+            name.Children.Add(Ui.Muted((s.City != null ? s.City + " · " : "") + s.Short, 11.5));
+            name.ToolTip = s.Host;
             Grid.SetColumn(name, 2); g.Children.Add(name);
             var load = Ui.Row(Ui.LoadBar(s.Load, 54), Pad(Ui.Num(s.Load >= 0 ? "  " + s.Load + "%" : "  -", 12))); load.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(load, 3); g.Children.Add(load);
             var ping = Ui.Num(Fmt.Ms(s.Ping), 12, s.Ping < 0 ? Ui.R("Faint") : s.Ping < 50 ? Ui.R("Green") : s.Ping < 120 ? Ui.R("Amber") : Ui.R("Red")); ping.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(ping, 4); g.Children.Add(ping);
@@ -537,7 +540,7 @@ namespace HallowVPN
                 string err = null; List<Server> l;
                 int cid = 0;
                 if (key.StartsWith("country:")) { var co = c.Book.FindCountry(key.Substring(8)); cid = co == null ? -1 : co.Id; }
-                if (cid < 0) { l = new List<Server>(); err = "Nord's country list doesn't have that country."; }
+                if (cid < 0) { l = new List<Server>(); err = "The country list doesn't have that country."; }
                 else { l = c.Book.List(cid, force, out err, key == "p2p"); c.Book.Measure(l.OrderBy(x => x.Load).ToList(), Snap.On ? 40 : 16); }
                 Action fin = () => { loading = false; shown = l; shownKey = key; listError = err; listFetched = c.Book.Fetched(key == "p2p" ? "p2p" : ServerBook.Key(cid)); if (page == "servers" && !Snap.On) BuildPage(); };
                 if (Snap.On) fin(); else Dispatcher.BeginInvoke(fin);
@@ -553,9 +556,9 @@ namespace HallowVPN
             sp.Children.Add(Ui.Note("Honest limit: Windows' built-in VPN client splits by ADDRESS (routes), not by app. Per-app split tunnelling needs a network driver, and Hallow VPN installs none. So: pick addresses / websites, or let Hallow VPN pause the VPN while you game.", "Lilac", "LilacBg"));
             var mode = splitMode ?? c.S.SplitMode;
             Action<string> set = m => { splitMode = m; BuildPage(); };
-            sp.Children.Add(Choice("Everything through the VPN", "The usual: all your traffic goes through Nord.", mode == Split.All, () => set(Split.All)));
-            sp.Children.Add(Choice("Only these go through the VPN", "Only the addresses, ranges and websites below use Nord; everything else (games included) goes out directly. Websites are looked up each time you connect - their addresses can change.", mode == Split.Only, () => set(Split.Only)));
-            sp.Children.Add(Choice("Everything except games", "Everything goes through Nord, but the VPN pauses (disconnects) while a game runs and comes back 10 seconds after it closes. Uses the game list on the Gaming page.", mode == Split.ExceptGames, () => set(Split.ExceptGames)));
+            sp.Children.Add(Choice("Everything through the VPN", "The usual: all your traffic goes through the VPN.", mode == Split.All, () => set(Split.All)));
+            sp.Children.Add(Choice("Only these go through the VPN", "Only the addresses, ranges and websites below use the VPN; everything else (games included) goes out directly. Websites are looked up each time you connect - their addresses can change.", mode == Split.Only, () => set(Split.Only)));
+            sp.Children.Add(Choice("Everything except games", "Everything goes through the VPN, but it pauses (disconnects) while a game runs and comes back 10 seconds after it closes. Uses the game list on the Gaming page.", mode == Split.ExceptGames, () => set(Split.ExceptGames)));
             TextBox box = null;
             if (mode == Split.Only)
             {
@@ -578,7 +581,7 @@ namespace HallowVPN
             sp.Children.Add(Section("Good to know"));
             sp.Children.Add(Bullets(new[] {
                 "It's the Windows VPN profile's own split tunnelling (SplitTunneling + one route per entry) - set up without admin, for your Windows user only.",
-                "With \"Only these\", DNS lookups use your normal connection; the traffic to those addresses goes through Nord.",
+                "With \"Only these\", DNS lookups use your normal connection; the traffic to those addresses goes through the VPN.",
                 "With the kill switch installed, \"Everything except games\" can't disconnect (no VPN = no internet), so it switches to a low-ping server instead." }));
             return Scroll(sp);
         }
@@ -597,7 +600,7 @@ namespace HallowVPN
             sp.Children.Add(Choice("Disconnect while I play, reconnect after", "Your game goes out directly (lowest ping, no VPN). Hallow VPN reconnects to the same choice 10 seconds after the game closes.", gm == Games.ModePause, () => set(Games.ModePause)));
             sp.Children.Add(Choice("Stay connected on a low-ping server", "Hallow VPN switches to the best server for gaming (nearby, under 40% load, lowest ping) when the game starts, and back to your choice after.", gm == Games.ModeLowPing, () => set(Games.ModeLowPing)));
             var eff = Games.Effective(c.S.SplitMode, gm, c.KillSwitchOn);
-            if ((c.Phase != Phase.Off && c.Proto == Controller.ProtoWg) || c.S.Protocol == Protocols.NordLynx) sp.Children.Add(Ui.Note("With NordLynx connected, nothing changes when a game starts: disconnecting or switching NordLynx asks Windows (UAC), and Hallow VPN never pops that up during a game. Use IKEv2 (NordLynx page) if you want it to pause or switch for games.", "Lilac", "LilacBg"));
+            if ((c.Phase != Phase.Off && c.Proto == Controller.ProtoWg) || c.S.Protocol == Protocols.NordLynx) sp.Children.Add(Ui.Note("With the fast tunnel connected, nothing changes when a game starts: disconnecting or switching it asks Windows (UAC), and Hallow VPN never pops that up during a game. Use the compatible tunnel (Fast tunnel page) if you want it to pause or switch for games.", "Lilac", "LilacBg"));
             if (c.S.SplitMode == Split.ExceptGames && gm != Games.ModePause) sp.Children.Add(Ui.Note("Split tunnel is set to \"Everything except games\", so the VPN pauses while you play anyway.", "Lilac", "LilacBg"));
             if (eff == Games.ModeLowPing && (gm == Games.ModePause || c.S.SplitMode == Split.ExceptGames) && c.KillSwitchOn) sp.Children.Add(Ui.Note("The kill switch is installed: without the VPN there's no internet, so instead of disconnecting Hallow VPN switches to a low-ping server.", "Amber", "AmberBg"));
             sp.Children.Add(Section("More games"));
@@ -620,7 +623,7 @@ namespace HallowVPN
                 c.KillSwitchPartial ? c.KillSwitchRules + " of " + KillSwitch.Rules().Count + " rules are there. Install it again to put them all back, or remove it." :
                 "Your traffic goes out directly whenever the VPN isn't connected.", 12.5, 10));
             if (c.FirewallOn == false) card.Children.Add(Ui.Note("Windows Firewall is off for at least one network type, so the kill switch can't work there. Turn it on in Windows Security.", "Red", "RedBg"));
-            if (c.KillSwitchOld) { card.Children.Add(Ui.Note("This is the kill switch from Hallow VPN 1.0. The 1.2 version is tighter: DNS only to NordVPN's servers, all public IPv6 blocked, and NordLynx (WireGuard) allowed. Upgrading swaps the rules in one go - Windows asks once (UAC).", "Amber", "AmberBg")); card.Children.Add(Wrap(Ui.Btn("Upgrade kill switch (asks Windows)", () => { Say("Windows will ask for permission..."); c.KillSwitchAsync(true, err => Say(err ?? "The kill switch is upgraded.")); }, true))); card.Children.Add(new Border { Height = 8 }); }
+            if (c.KillSwitchOld) { card.Children.Add(Ui.Note("This is the kill switch from Hallow VPN 1.0. The 1.2 version is tighter: DNS only to the VPN's own DNS servers, all public IPv6 blocked, and the fast tunnel allowed. Upgrading swaps the rules in one go - Windows asks once (UAC).", "Amber", "AmberBg")); card.Children.Add(Wrap(Ui.Btn("Upgrade kill switch (asks Windows)", () => { Say("Windows will ask for permission..."); c.KillSwitchAsync(true, err => Say(err ?? "The kill switch is upgraded.")); }, true))); card.Children.Add(new Border { Height = 8 }); }
             var row = new WrapPanel();
             var inst = Ui.Btn(c.KillSwitchOn ? "Install again (asks Windows)" : "Install kill switch (asks Windows)", () =>
             {
@@ -640,7 +643,7 @@ namespace HallowVPN
             card.Children.Add(row);
             sp.Children.Add(Ui.Card(card, 18));
             sp.Children.Add(Section("Why it asks Windows"));
-            sp.Children.Add(Ui.Muted("Firewall rules are a system setting, so adding or removing them needs admin. Hallow VPN never does it silently: you click, Windows shows its permission prompt (UAC), and you decide. Besides the kill switch, only Nord's certificate (once) and NordLynx connects ask Windows; everything else works without admin.", 12.5));
+            sp.Children.Add(Ui.Muted("Firewall rules are a system setting, so adding or removing them needs admin. Hallow VPN never does it silently: you click, Windows shows its permission prompt (UAC), and you decide. Besides the kill switch, only the VPN certificate (once) and fast-tunnel connects ask Windows; everything else works without admin.", 12.5));
             sp.Children.Add(Section("What it blocks, and its limits"));
             sp.Children.Add(Bullets(KillSwitch.Limits));
             sp.Children.Add(Section("The rules"));
@@ -651,8 +654,8 @@ namespace HallowVPN
         // ================= Home (Tailscale)
         FrameworkElement HomePage()
         {
-            var sp = PageBody("Home (Tailscale)", "Route through my home: use a computer at home as a Tailscale exit node.");
-            sp.Children.Add(Ui.Note("This uses your HOME internet connection: websites see your home's address. It does NOT hide your traffic from your home internet provider (Nord does). Handy to look like you're at home, or to reach home things.", "Lilac", "LilacBg"));
+            var sp = PageBody("Home", "Route through my home: use a computer at home as an exit node on your private network (Tailscale).");
+            sp.Children.Add(Ui.Note("This uses your HOME internet connection: websites see your home's address. It does NOT hide your traffic from your home internet provider (Hallow VPN does). Handy to look like you're at home, or to reach home things.", "Lilac", "LilacBg"));
             if (!c.HomeChecked) { sp.Children.Add(Ui.Muted("Checking for Tailscale…", 12.5)); return Scroll(sp); }
             if (!c.HomeInstalled)
             {
@@ -672,7 +675,7 @@ namespace HallowVPN
                 var d = new DockPanel();
                 var b = n.Active ? Ui.Btn("Stop using it", () => c.UseHomeAsync(null, err => Say(err ?? "Home mode is off."))) : Ui.Btn("Use this", () =>
                 {
-                    if ((c.Phase == Phase.On || c.Phase == Phase.Connecting) && !Dialogs.Confirm(this, "Use " + nn.Name + "?", "Nord is connected. Hallow VPN disconnects it first - the two don't stack.", "Disconnect Nord and use it", false)) return;
+                    if ((c.Phase == Phase.On || c.Phase == Phase.Connecting) && !Dialogs.Confirm(this, "Use " + nn.Name + "?", "Hallow VPN is connected. It disconnects first - the two don't stack.", "Disconnect and use it", false)) return;
                     c.UseHomeAsync(nn, err => Say(err ?? "Your traffic now goes through " + nn.Name + "."));
                 }, true);
                 b.IsEnabled = n.Active || (n.Online && c.Home.Running); b.Margin = new Thickness(0);
@@ -730,11 +733,11 @@ namespace HallowVPN
             ca.Children.Add(Ui.T(!c.CaChecked ? "Checking…" : c.CaInstalled ? "Installed - Windows trusts Nord's servers" : "Not installed", 14, true, c.CaInstalled ? Ui.R("Green") : c.CaChecked ? Ui.R("Amber") : null, 4));
             ca.Children.Add(Ui.Muted("Windows' IKEv2 client only connects to servers whose certificate it trusts. Nord's servers use NordVPN's own root certificate (\"NordVPN Root CA\"), which Windows doesn't include. Installing it puts it in this computer's Trusted Root store - a system change, so Windows asks for permission (UAC). Hallow VPN downloads it from Nord (downloads.nordcdn.com) only when you click, checks it really is NordVPN's root certificate and shows its fingerprint before anything is installed.", 12, 10));
             var crow = new WrapPanel();
-            if (!c.CaInstalled) crow.Children.Add(Ui.Btn("Install Nord's certificate (asks Windows)", InstallCa, c.HasAccount));
-            else crow.Children.Add(Ui.Btn("Remove Nord's certificate (asks Windows)", () =>
+            if (!c.CaInstalled) crow.Children.Add(Ui.Btn("Install the VPN certificate (asks Windows)", InstallCa, c.HasAccount));
+            else crow.Children.Add(Ui.Btn("Remove the VPN certificate (asks Windows)", () =>
             {
                 if (!Dialogs.Confirm(this, "Remove NordVPN's root certificate?", "Windows will ask for permission (UAC). After that, Windows won't trust Nord's servers and connecting fails until it's installed again.", "Remove (asks Windows)", true)) return;
-                c.CaChangeAsync(false, e2 => Say(e2 ?? "NordVPN's root certificate is removed."));
+                c.CaChangeAsync(false, e2 => Say(e2 ?? "The VPN certificate is removed."));
             }));
             crow.Children.Add(Ui.Btn("Check again", () => c.CheckAdminThings()));
             ca.Children.Add(crow);
@@ -762,7 +765,7 @@ namespace HallowVPN
             sp.Children.Add(Ui.Muted("Connecting at sign-in and on untrusted Wi-Fi is on the Auto-connect page.", 12, 6));
             sp.Children.Add(Ui.Muted("Quitting Hallow VPN leaves the VPN as it is (Windows keeps the connection; you'll see \"Hallow VPN\" in Windows' network list). Auto-reconnect and game awareness only work while Hallow VPN runs.", 12, 6));
             sp.Children.Add(Section("Windows' VPN profile"));
-            sp.Children.Add(Ui.Muted("Hallow VPN keeps one VPN connection called \"Hallow VPN\" for your Windows user (IKEv2, EAP, credentials not saved by Windows). It's created on the first connect and updated when you change server or split tunnel.", 12, 6));
+            sp.Children.Add(Ui.Muted("Hallow VPN keeps one VPN connection called \"Hallow VPN\" for your Windows user (the compatible tunnel uses it). It's created on the first connect and updated when you change server or split tunnel.", 12, 6));
             var prof = Ui.Btn("Remove the Windows VPN profile", () =>
             {
                 if (!Dialogs.Confirm(this, "Remove the \"Hallow VPN\" profile?", "Windows' VPN connection called \"Hallow VPN\" is removed (only that one). It's created again the next time you connect.", "Remove", true)) return;
@@ -772,10 +775,22 @@ namespace HallowVPN
             sp.Children.Add(Wrap(prof));
             sp.Children.Add(Section("Help"));
             sp.Children.Add(Wrap(Go("setup", "Open the first-run setup"), Go("fix", "Fix my connection")));
-            sp.Children.Add(Section("Hallow VPN"));
+            sp.Children.Add(Section("About"));
+            sp.Children.Add(Ui.T("Hallow VPN v" + Program.Version, 14, true, null, 8));
             sp.Children.Add(Wrap(Ui.Btn("Check for updates", () => c.CheckForUpdate(true)), Ui.Btn("Open data folder", () => { if (!Snap.On) try { System.IO.Directory.CreateDirectory(VpnSettings.Dir); Process.Start("explorer.exe", "\"" + VpnSettings.Dir + "\""); } catch { } })));
-            sp.Children.Add(Ui.Muted("v" + Program.Version + ". Talks only to api.nordvpn.com (server list, and the IP check while connected), the servers it pings, downloads.nordcdn.com (only when you install Nord's certificate) and GitHub (updates). Crash reports stay on this PC and never contain your credentials.", 11.5, 0));
+            // 1.4.1: the one place that names everything Hallow VPN is built on (everyday screens use Hallow's own words)
+            var pw = Ui.Caps("What powers Hallow VPN", 10.5); pw.Margin = new Thickness(0, 16, 0, 8); sp.Children.Add(pw);
+            sp.Children.Add(Bullets(PoweredBy));
+            sp.Children.Add(Ui.Muted("Hallow VPN talks only to those services, the servers it pings and the update server. Crash reports stay on this PC and never contain your credentials.", 11.5, 0));
             return Scroll(sp);
         }
+        public static readonly string[] PoweredBy = {
+            "VPN service: your NordVPN subscription - servers, the server list and the IP check from api.nordvpn.com; the VPN certificate is \"NordVPN Root CA\" from downloads.nordcdn.com.",
+            "Compatible tunnel: IKEv2 (EAP-MSCHAPv2) through Windows' built-in VPN client.",
+            "Fast tunnel: NordLynx, NordVPN's WireGuard protocol, through the official WireGuard for Windows (download.wireguard.com).",
+            "Home mode: Tailscale exit nodes, through your own Tailscale app.",
+            "Threat protection: AdGuard DNS (ads, trackers and malware) or Quad9 (malware only).",
+            "Kill switch: Windows Firewall rules. Updates: GitHub releases.",
+            "Icons: Font Awesome Free (licence in FontAwesome-LICENSE.txt). Country flags: flagcdn.com." };
     }
 }

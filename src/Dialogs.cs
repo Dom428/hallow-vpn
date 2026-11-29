@@ -56,7 +56,7 @@ namespace HallowVPN
             var sp = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };
             sp.Children.Add(Ui.T("Hallow VPN closed unexpectedly last time", 15, true, null, 6));
             DateTime when = DateTime.Now; try { if (File.Exists(file)) when = File.GetLastWriteTime(file); } catch { }
-            sp.Children.Add(Ui.Muted("On " + when.ToString("d MMM yyyy, HH:mm") + ". A report was saved on this PC - nothing was sent anywhere, and it never contains your Nord credentials.", 12.5, 14));
+            sp.Children.Add(Ui.Muted("On " + when.ToString("d MMM yyyy, HH:mm") + ". A report was saved on this PC - nothing was sent anywhere, and it never contains your VPN credentials.", 12.5, 14));
             var row = new WrapPanel();
             row.Children.Add(Ui.Btn("Show details", () => { try { System.Diagnostics.Process.Start("notepad.exe", "\"" + file + "\""); } catch { } }));
             row.Children.Add(Ui.Btn("Open folder", () => { try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch { } }));

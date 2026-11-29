@@ -27,25 +27,25 @@ namespace HallowVPN
         public static List<DiagStep> Run(DiagInput i)
         {
             var r = new List<DiagStep>();
-            var s = new DiagStep("account", "Nord service credentials");
+            var s = new DiagStep("account", "VPN account credentials");
             if (i.Account) { s.Status = "ok"; s.Text = "Saved, encrypted for your Windows user."; }
             else { s.Status = "fail"; s.Text = "Not saved yet. On nordaccount.com: NordVPN > \"Set up NordVPN manually\" > Service credentials (not your Nord login). Paste them in step 1 of the setup."; }
             r.Add(s);
 
-            s = new DiagStep("certificate", "NordVPN's root certificate");
+            s = new DiagStep("certificate", "The VPN certificate");
             if (!i.CaChecked) { s.Status = "skip"; s.Text = "Still checking."; }
-            else if (i.CaInstalled) { s.Status = "ok"; s.Text = "Installed - Windows trusts Nord's servers."; }
-            else { s.Status = "fail"; s.Text = "Missing - this is what causes error 13801. Click \"Install Nord's certificate\" (Windows asks for permission; that's your click)."; }
+            else if (i.CaInstalled) { s.Status = "ok"; s.Text = "Installed - Windows trusts the VPN servers."; }
+            else { s.Status = "fail"; s.Text = "Missing - this is what causes error 13801. Click \"Install the VPN certificate\" (Windows asks for permission; that's your click)."; }
             r.Add(s);
 
             if (i.ProtocolChoice != Protocols.Ikev2)
             {
-                s = new DiagStep("nordlynx", "NordLynx (WireGuard)");
-                if (i.WgInstalled && i.NordLynxKey) { s.Status = "ok"; s.Text = "WireGuard for Windows is installed and your NordLynx key is saved. Each NordLynx connect and disconnect asks Windows (UAC)."; }
+                s = new DiagStep("nordlynx", "The fast tunnel");
+                if (i.WgInstalled && i.NordLynxKey) { s.Status = "ok"; s.Text = "Set up: its tunnel service is installed and your key is saved. Each fast-tunnel connect and disconnect asks Windows (UAC)."; }
                 else
                 {
                     s.Status = i.ProtocolChoice == Protocols.NordLynx ? "fail" : "skip";
-                    s.Text = (!i.WgInstalled ? "WireGuard for Windows isn't installed. " : "") + (!i.NordLynxKey ? "No NordLynx key yet (paste a Nord access token). " : "") + (i.ProtocolChoice == Protocols.NordLynx ? "Set it up on the NordLynx page, or pick IKEv2 there." : "Optional - Automatic uses IKEv2 until it's set up on the NordLynx page.");
+                    s.Text = (!i.WgInstalled ? "Its tunnel service (WireGuard for Windows) isn't installed. " : "") + (!i.NordLynxKey ? "No key yet (paste an access token from your VPN account). " : "") + (i.ProtocolChoice == Protocols.NordLynx ? "Set it up on the Fast tunnel page, or pick Compatible there." : "Optional - Automatic uses the compatible tunnel until it's set up on the Fast tunnel page.");
                 }
                 r.Add(s);
             }
@@ -55,13 +55,13 @@ namespace HallowVPN
             else
             {
                 var bad = Pbk.Check(i.PbkText, VpnScript.Entry, i.SplitMode);
-                if (bad.Count == 0) { s.Status = "ok"; s.Text = "There, IKEv2, Nord server, DNS " + (i.SplitMode == Split.Only ? "automatic (split tunnel)" : "set to NordVPN's servers") + "."; }
+                if (bad.Count == 0) { s.Status = "ok"; s.Text = "There, set up for the compatible tunnel with a VPN server, DNS " + (i.SplitMode == Split.Only ? "automatic (split tunnel)" : "set to the VPN's DNS servers") + "."; }
                 else { s.Status = bad[0].StartsWith("There's no") ? "skip" : "warn"; s.Text = string.Join(" ", bad) + " Recreate it below (no admin), or just connect - Hallow VPN fixes it then."; s.Repair = "profile"; }
             }
             r.Add(s);
 
-            s = new DiagStep("server", "Reaching a Nord server");
-            if (i.Host == null) { s.Status = "warn"; s.Text = "No Nord server list yet. Refresh the server list below."; s.Repair = "servers"; }
+            s = new DiagStep("server", "Reaching a VPN server");
+            if (i.Host == null) { s.Status = "warn"; s.Text = "No server list yet. Refresh the server list below."; s.Repair = "servers"; }
             else
             {
                 IPAddress[] a = null; try { a = i.Resolve(i.Host); } catch { }
@@ -70,8 +70,8 @@ namespace HallowVPN
                 else
                 {
                     int ms = -1; try { ms = i.Ping(new Server { Host = i.Host, Station = v4.ToString() }); } catch { }
-                    if (ms >= 0) { s.Status = "ok"; s.Text = i.Host + " answers in " + ms + " ms. (Whether IKEv2's UDP 500 / 4500 gets through can only be seen by connecting - error 809 means it doesn't.)"; }
-                    else { s.Status = "warn"; s.Text = i.Host + " was found (" + v4 + ") but didn't answer a ping. Some networks block pings; if connecting fails with 809, the network blocks IKEv2 (UDP 500 / 4500) - try another network or a phone hotspot."; }
+                    if (ms >= 0) { s.Status = "ok"; s.Text = i.Host + " answers in " + ms + " ms. (Whether the compatible tunnel's UDP 500 / 4500 gets through can only be seen by connecting - error 809 means it doesn't.)"; }
+                    else { s.Status = "warn"; s.Text = i.Host + " was found (" + v4 + ") but didn't answer a ping. Some networks block pings; if connecting fails with 809, the network blocks the compatible tunnel (UDP 500 / 4500) - try another network or a phone hotspot."; }
                 }
             }
             r.Add(s);
@@ -81,12 +81,12 @@ namespace HallowVPN
             else { s.Status = (i.LastDialCode == 631 || i.LastDialCode == 831 || i.LastDialCode == 815 || i.LastDialCode == 629) ? "ok" : "warn"; s.Text = Ras.Explain(i.LastDialCode) + (i.LastDialWhen != null ? " (" + i.LastDialWhen + ")" : ""); }
             r.Add(s);
 
-            s = new DiagStep("blockers", "Tailscale exit node and kill switch");
+            s = new DiagStep("blockers", "Home mode and kill switch");
             var notes = new List<string>(); s.Status = "ok";
-            if (i.HomeNode != null) { s.Status = "fail"; notes.Add("Tailscale's exit node (" + i.HomeNode + ") is in use - the two don't stack. Stop it on the Home page."); }
+            if (i.HomeNode != null) { s.Status = "fail"; notes.Add("Home mode (the private network's exit node " + i.HomeNode + ") is in use - the two don't stack. Stop it on the Home page."); }
             if (i.KillSwitchRules > 0 && i.KillSwitchRules < i.KillSwitchAll) { if (s.Status == "ok") s.Status = "warn"; notes.Add("The kill switch is only partly installed (" + i.KillSwitchRules + " of " + i.KillSwitchAll + " rules) - install it again or remove it on the Kill switch page."); }
-            else if (i.KillSwitchRules >= i.KillSwitchAll && i.KillSwitchAll > 0) notes.Add("The kill switch is on: it leaves IKEv2 (UDP 500 / 4500) and DNS open, so it doesn't stop the VPN from connecting - but there's no internet until it does.");
-            if (i.OldKillSwitch) { if (s.Status == "ok") s.Status = "warn"; notes.Add("The kill switch is Hallow VPN 1.0's: it blocks NordLynx (UDP 51820) and lets DNS go to any address. Upgrade it on the Kill switch page (Windows asks once)."); }
+            else if (i.KillSwitchRules >= i.KillSwitchAll && i.KillSwitchAll > 0) notes.Add("The kill switch is on: it leaves the tunnels' ports (UDP 500 / 4500 / 51820) and DNS open, so it doesn't stop the VPN from connecting - but there's no internet until it does.");
+            if (i.OldKillSwitch) { if (s.Status == "ok") s.Status = "warn"; notes.Add("The kill switch is Hallow VPN 1.0's: it blocks the fast tunnel (UDP 51820) and lets DNS go to any address. Upgrade it on the Kill switch page (Windows asks once)."); }
             if (i.FirewallOn == false && i.KillSwitchRules > 0) notes.Add("Windows Firewall is off for some network, so the kill switch can't work there.");
             if (notes.Count == 0) notes.Add("Nothing in the way.");
             s.Text = string.Join(" ", notes); r.Add(s);

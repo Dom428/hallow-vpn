@@ -26,7 +26,7 @@ namespace HallowVPN.Tests
             var other = "[Work VPN]\r\nType=2\r\nIpNameAssign=1\r\nIpDnsAddress=0.0.0.0\r\nComment=café\r\n\r\n";
             var text = other + Pbk.SampleEntry(e, "nl1234.nordvpn.com") + "[Zeta]\r\nIpInterfaceMetric=7\r\n";
             var bad = Pbk.Check(text, e, Split.All);
-            Ok(bad.Count == 4 && bad.Any(b => b.Contains("NordVPN's servers")) && bad.Any(b => b.Contains("metric")), "phonebook check: a fresh profile's DNS isn't Nord's yet (" + bad.Count + " things)");
+            Ok(bad.Count == 4 && bad.Any(b => b.Contains("VPN's DNS servers")) && bad.Any(b => b.Contains("metric")), "phonebook check: a fresh profile's DNS isn't Nord's yet (" + bad.Count + " things)");
             Ok(Pbk.Check(text, "Nope", Split.All).Single().StartsWith("There's no"), "a missing entry is reported");
             var next = Pbk.Apply(text, e, Pbk.Expected(Split.All));
             var s = Pbk.Section(next, e);
@@ -42,7 +42,7 @@ namespace HallowVPN.Tests
             var split = Pbk.Apply(next, e, Pbk.Expected(Split.Only)); var ss = Pbk.Section(split, e);
             Ok(Pbk.Value(ss, "IpNameAssign") == "1" && Pbk.Value(ss, "IpInterfaceMetric") == "0" && Pbk.Check(split, e, Split.Only).Count == 0, "split tunnel \"Only these\": DNS back to automatic (Nord's DNS isn't reachable outside the tunnel)");
             Ok(Pbk.Apply(text, "Nope", Pbk.Expected(Split.All)) == null, "no entry: nothing applied");
-            Ok(Pbk.Check(text.Replace("VpnStrategy=7", "VpnStrategy=2"), e, Split.All).Any(x => x.Contains("IKEv2")) && Pbk.Check(text.Replace("PhoneNumber=nl1234.nordvpn.com", "PhoneNumber=evil.example.com"), e, Split.All).Any(x => x.Contains("Nord server")), "IKEv2 only and a Nord server are checked");
+            Ok(Pbk.Check(text.Replace("VpnStrategy=7", "VpnStrategy=2"), e, Split.All).Any(x => x.Contains("IKEv2")) && Pbk.Check(text.Replace("PhoneNumber=nl1234.nordvpn.com", "PhoneNumber=evil.example.com"), e, Split.All).Any(x => x.Contains("VPN's servers")), "IKEv2 only and a Nord server are checked");
 
             // on a temp COPY: backup first, written atomically, bytes outside the entry kept (non-ASCII too), idempotent
             var pdir = Path.Combine(dir, "pbk"); Directory.CreateDirectory(pdir);
@@ -119,11 +119,11 @@ namespace HallowVPN.Tests
             r = Diagnosis.Run(b);
             Ok(r[0].Status == "fail" && r[0].Text.Contains("Set up NordVPN manually"), "no credentials: where to find them");
             Ok(r[1].Status == "fail" && r[1].Text.Contains("13801"), "no certificate: says it's what causes 13801");
-            Ok(r[2].Status == "warn" && r[2].Repair == "profile" && r[2].Text.Contains("NordVPN's servers"), "profile without Nord's DNS: warn + the recreate repair");
+            Ok(r[2].Status == "warn" && r[2].Repair == "profile" && r[2].Text.Contains("VPN's DNS servers"), "profile without Nord's DNS: warn + the recreate repair");
             Ok(r[3].Status == "fail" && r[3].Text.Contains("look up"), "server name doesn't resolve: fail");
             Ok(r[4].Status == "warn" && r[4].Text.Contains("certificate"), "last error 13801 explained");
-            Ok(r[5].Status == "fail" && r[5].Text.Contains("Tailscale") && r[5].Text.Contains("partly"), "Tailscale exit node and a half-installed kill switch are in the way");
-            Ok(Diagnosis.Summary(r).StartsWith("Nord service credentials"), "summary = the first problem");
+            Ok(r[5].Status == "fail" && r[5].Text.Contains("private network") && r[5].Text.Contains("partly"), "Tailscale exit node and a half-installed kill switch are in the way");
+            Ok(Diagnosis.Summary(r).StartsWith("VPN account credentials"), "summary = the first problem");
             b.Host = "nl1.nordvpn.com"; r = Diagnosis.Run(b); Ok(r[3].Status == "warn" && r[3].Text.Contains("809"), "found but no ping answer: warn, mentions 809");
             b.Host = null; Ok(Diagnosis.Run(b)[3].Repair == "servers", "no server list: refresh repair");
             b.PbkText = null; Ok(Diagnosis.Run(b)[2].Status == "skip" && Diagnosis.Run(b)[2].Repair == "profile", "no profile yet: made on the first connect");

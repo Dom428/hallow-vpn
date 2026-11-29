@@ -62,8 +62,8 @@ namespace HallowVPN
             var bad = new List<string>();
             var s = Section(text, entry);
             if (s == null) { bad.Add("There's no \"" + entry + "\" connection in your phonebook yet."); return bad; }
-            var vs = Value(s, "VpnStrategy"); if (vs != null && vs != "7") bad.Add("The connection isn't set to IKEv2 only (VpnStrategy=" + vs + ").");
-            var ph = Value(s, "PhoneNumber"); if (ph != null && !Nord.ValidHost(ph.ToLowerInvariant())) bad.Add("The connection's server isn't a Nord server.");
+            var vs = Value(s, "VpnStrategy"); if (vs != null && vs != "7") bad.Add("The connection isn't set to the compatible tunnel only. Details: VpnStrategy=" + vs + ", IKEv2 only is 7.");
+            var ph = Value(s, "PhoneNumber"); if (ph != null && !Nord.ValidHost(ph.ToLowerInvariant())) bad.Add("The connection's server isn't one of the VPN's servers.");
             foreach (var kv in Expected(splitMode))
             {
                 var v = Value(s, kv.Key);
@@ -75,8 +75,8 @@ namespace HallowVPN
         {
             switch (key)
             {
-                case "IpNameAssign": return want == "2" ? "DNS isn't set to NordVPN's servers yet." : "DNS should be automatic with split tunnelling.";
-                case "IpDnsAddress": case "IpDns2Address": return "A DNS server is " + (string.IsNullOrEmpty(have) ? "missing" : have) + " instead of " + DnsFilters.Get(FilterOf()).Who + "'s " + want + ".";
+                case "IpNameAssign": return want == "2" ? "DNS isn't set to the VPN's DNS servers yet." : "DNS should be automatic with split tunnelling.";
+                case "IpDnsAddress": case "IpDns2Address": return "A DNS server is " + (string.IsNullOrEmpty(have) ? "missing" : have) + " instead of " + want + ".";
                 case "IpInterfaceMetric": return want == "1" ? "Windows doesn't ask the VPN's DNS first (interface metric " + (have ?? "not set") + ")." : "The interface metric should be automatic with split tunnelling.";
             }
             return key + " is " + (have ?? "missing") + ", not " + want + ".";

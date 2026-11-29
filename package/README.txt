@@ -49,6 +49,9 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.4.1 - CLEANER WORDING
+- Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
+
 WHAT'S NEW IN 1.4 - A CLEANER, CALMER LOOK
 - A cleaner, calmer look matching Hallow Hub: the main pages are text tabs along the top, the rest are in the "..." menu,
   Settings is behind the gear, and whether you're connected is always in the top bar. One big Connect / Disconnect.

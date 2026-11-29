@@ -19,15 +19,15 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
-[assembly: AssemblyDescription("A game-aware VPN client for NordVPN on Windows' built-in IKEv2")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
+[assembly: AssemblyVersion("1.4.1.0")]
+[assembly: AssemblyFileVersion("1.4.1.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.4";
+        public const string Version = "1.4.1";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -93,6 +93,8 @@ namespace HallowVPN
                 w.SnapServers("country:DE"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-country" + sfx + ".png"), 1180, 760); w.SnapServers("fastest");
                 // 1.4: the narrowest window (MinWidth x MinHeight)
                 foreach (var p in new[] { "connect", "servers", "protection", "settings" }) { w.Show(p); Snap.Save(w, Path.Combine(dir, p + "-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); }
+                // 1.4.1: the whole Settings page, About at the bottom
+                w.Show("settings"); Snap.Save(w, Path.Combine(dir, "settings-full" + sfx + ".png"), 1180, 0);
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);
@@ -211,17 +213,17 @@ namespace HallowVPN
             var proto = ProtoFor(automatic); Credentials creds = null;
             if (proto == ProtoWg)
             {
-                if (!WgInstalled) { LastError = "NordLynx needs WireGuard for Windows - install it on the NordLynx page (or pick IKEv2 there)."; Fire(); return LastError; }
-                if (!NordLynx.Exists && !SnapMode) { LastError = "Add your Nord access token on the NordLynx page first."; Fire(); return LastError; }
-                if (KillSwitchOld) { LastError = "The kill switch from Hallow VPN 1.0 blocks NordLynx (UDP 51820). Upgrade it on the Kill switch page first."; Fire(); return LastError; }
-                if (automatic && Game != null) { pendingAuto = true; Log("NordLynx waits for the game to close (it asks Windows)"); return "NordLynx asks Windows (UAC), so it waits until the game closes."; }
+                if (!WgInstalled) { LastError = "The fast tunnel isn't set up yet - finish it on the Fast tunnel page (or pick Compatible there)."; Fire(); return LastError; }
+                if (!NordLynx.Exists && !SnapMode) { LastError = "Add your access token on the Fast tunnel page first."; Fire(); return LastError; }
+                if (KillSwitchOld) { LastError = "The kill switch from Hallow VPN 1.0 blocks the fast tunnel (UDP 51820). Upgrade it on the Kill switch page first."; Fire(); return LastError; }
+                if (automatic && Game != null) { pendingAuto = true; Log("NordLynx waits for the game to close (it asks Windows)"); return "The fast tunnel asks Windows (UAC), so it waits until the game closes."; }
             }
             else
             {
                 creds = Creds();
-                if (creds == null) { LastError = "Add your Nord service credentials first (Account page)."; Fire(); return LastError; }
+                if (creds == null) { LastError = "Add your VPN account's service credentials first (Account page)."; Fire(); return LastError; }
             }
-            if (Home.Current != null) { LastError = "Home mode is on (Tailscale exit node " + Home.Current.Name + "). Stop it on the Home page first - the two don't stack."; Fire(); return LastError; }
+            if (Home.Current != null) { LastError = "Home mode is on (private network exit node " + Home.Current.Name + "). Stop it on the Home page first - the two don't stack."; Fire(); return LastError; }
             if (remember) { S.LastTarget = t.ToString(); S.Save(); }
             if (!automatic) { PausedForGame = false; SwitchedForGame = false; resumeAt = null; }
             wanted = true; cancel = false; retryAt = null; LastError = null; DnsPending = false;   // 1.3
@@ -241,7 +243,7 @@ namespace HallowVPN
                     }
                     else if (srv != null && !cancel)
                     {
-                        if (Tunnel.IsUp()) { err = Tunnel.Down(); if (err != null) err = "NordLynx is still connected: " + err; }   // from NordLynx to IKEv2 (asks Windows)
+                        if (Tunnel.IsUp()) { err = Tunnel.Down(); if (err != null) err = "The fast tunnel is still connected: " + err; }   // from NordLynx to IKEv2 (asks Windows)
                         List<string> failed = null; List<string> routes = null;
                         if (S.SplitMode == Split.Only) { routes = Split.Routes(S.SplitRoutes, SnapMode || VpnSettings.Fake ? (Func<string, System.Net.IPAddress[]>)(h => new[] { System.Net.IPAddress.Parse("198.51.100.7") }) : Split.Dns, out failed); if (routes.Count == 0) err = "\"Only these go through the VPN\" has nothing in its list that works - add an address or switch to Everything on the Split tunnel page."; }
                         if (err == null)
@@ -288,7 +290,7 @@ namespace HallowVPN
             }
             Fire();
         }
-        static bool IsRetryable(string err) { return !(err.Contains("691") || err.Contains("13801") || err.Contains("13806") || err.Contains("credentials") || err.Contains("Split tunnel") || err.Contains("Home mode") || err.Contains("profile") || err.Contains("UAC") || err.Contains("permission") || err.Contains("NordLynx")); }
+        static bool IsRetryable(string err) { return !(err.Contains("691") || err.Contains("13801") || err.Contains("13806") || err.Contains("credentials") || err.Contains("Split tunnel") || err.Contains("Home mode") || err.Contains("profile") || err.Contains("UAC") || err.Contains("permission") || err.Contains("NordLynx") || err.Contains("fast tunnel")); }   // 1.4.1: "fast tunnel" is NordLynx's on-screen name
         void ScheduleRetry()
         {
             var waits = new[] { 3, 10, 30, 60, 120, 300 };
@@ -309,20 +311,20 @@ namespace HallowVPN
                     {
                         var s = Book.Find(t.Value);
                         if (s == null) { var f = S.Favourites.FirstOrDefault(x => x.Host == t.Value); s = new Server { Host = t.Value, Name = f != null ? f.Name : t.Value.Split('.')[0], Country = f != null ? f.Country : null, Code = f != null ? f.Code : null, City = f != null ? f.City : null, Load = -1 }; }
-                        if (wg && (s.WgKey == null || s.Station == null)) { err = "Nord's list has no NordLynx details for " + s.Short + " yet - pick it from the Servers page, or use IKEv2."; return null; }
+                        if (wg && (s.WgKey == null || s.Station == null)) { err = s.Short + " can't use the fast tunnel yet - pick another server on the Servers page, or use the compatible tunnel."; return null; }
                         return s;
                     }
                 case "country":
                     {
                         var c = Book.FindCountry(t.Value);
-                        if (c == null) { err = "Nord's country list doesn't have \"" + t.Value + "\"."; return null; }
+                        if (c == null) { err = "The country list doesn't have \"" + t.Value + "\"."; return null; }
                         list = Book.List(c.Id, false, out e2); break;
                     }
                 case "p2p": list = Book.List(0, false, out e2, true); break;
                 default: list = Book.List(0, false, out e2); break;
             }
             if (wg) list = list.Where(x => x.WgKey != null && x.Station != null).ToList();
-            if (list.Count == 0) { err = e2 ?? (wg ? "Nord sent no NordLynx servers." : "Nord sent no IKEv2 servers."); return null; }
+            if (list.Count == 0) { err = e2 ?? (wg ? "No servers for the fast tunnel came back." : "No servers came back."); return null; }
             Book.Measure(list, 12);
             var pick = t.Kind == "gaming" ? Nord.ForGaming(list.Take(12)) : Nord.Fastest(list.Take(12));
             if (pick == null) err = "No server answered.";
@@ -646,14 +648,14 @@ namespace HallowVPN
         GhRelease pending; public GhRelease PendingUpdate { get { return pending; } }
         public void CheckForUpdate(bool manual)
         {
-            if (manual) Say("Checking GitHub for a newer Hallow VPN...");
+            if (manual) Say("Checking for a newer Hallow VPN...");
             new Thread(() =>
             {
                 var r = Updater.Latest();
                 ui.BeginInvoke(new Action(() =>
                 {
                     S.LastUpdateCheck = DateTime.Now.ToString("o"); S.Save();
-                    if (r == null) { if (manual) Say("Couldn't reach GitHub - try again later."); return; }
+                    if (r == null) { if (manual) Say("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Say("You have the newest version (v" + Program.Version + ")."); return; }
                     pending = r; if (main != null) main.ShowUpdate("Update to v" + r.Version.ToString(2));
                     Say("Hallow VPN v" + r.Version.ToString(2) + " is out - click Update at the bottom left.");
@@ -663,7 +665,7 @@ namespace HallowVPN
         public void InstallUpdate()
         {
             if (pending == null) return;
-            if (!Dialogs.Confirm(main, "Install Hallow VPN v" + pending.Version.ToString(2) + "?", "It downloads from GitHub, checks the file and puts the new version in place. Your settings and account stay; the VPN connection stays as it is.", "Update", false)) return;
+            if (!Dialogs.Confirm(main, "Install Hallow VPN v" + pending.Version.ToString(2) + "?", "It downloads the new version, checks the file and puts it in place. Your settings and account stay; the VPN connection stays as it is.", "Update", false)) return;
             var r = pending; Say("Updating...");
             new Thread(() => { var err = Updater.Install(r); ui.BeginInvoke(new Action(() => Say(err ?? "Installing the update..."))); }) { IsBackground = true }.Start();
         }

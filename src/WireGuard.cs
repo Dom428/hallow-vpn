@@ -313,10 +313,10 @@ namespace HallowVPN
         public bool IsUp() { return State() == ServiceControllerStatus.Running; }
         public string Up(Server s)
         {
-            if (s == null || !NordLynx.ValidIp(s.Station) || !NordLynx.ValidKey(s.WgKey)) return "That server has no NordLynx details in Nord's list.";
+            if (s == null || !NordLynx.ValidIp(s.Station) || !NordLynx.ValidKey(s.WgKey)) return "That server can't use the fast tunnel (it isn't in the server list for it).";
             var e = Elevated.Run("wg-up", s.Station + " " + s.WgKey);
             if (e != null) return e;
-            return IsUp() ? null : "WireGuard didn't start the NordLynx tunnel.";
+            return IsUp() ? null : "Couldn't start the fast tunnel. Details: the WireGuard tunnel service didn't start.";
         }
         public string Down() { if (!Exists()) return null; return Elevated.Run("wg-down"); }
         public bool Stats(out long sent, out long received)
@@ -384,7 +384,7 @@ namespace HallowVPN
         public bool Exists() { return Installed_; }
         public string Up(Server s)
         {
-            if (s == null || !NordLynx.ValidIp(s.Station) || !NordLynx.ValidKey(s.WgKey)) return "That server has no NordLynx details in Nord's list.";
+            if (s == null || !NordLynx.ValidIp(s.Station) || !NordLynx.ValidKey(s.WgKey)) return "That server can't use the fast tunnel (it isn't in the server list for it).";
             NordLynx.Conf(FakeData.WgPrivateKey, s.WgKey, s.Station);   // the same checks as the real one
             lock (Calls) Calls.Add("wg-up " + s.Station + " (asks Windows)");
             if (UpError != null) return UpError;
