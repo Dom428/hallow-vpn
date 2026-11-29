@@ -49,6 +49,12 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.5 - A TIDIER THREAT PROTECTION PAGE
+- The choices are named by what they do: Off, "Ads, trackers and malware - independent filter" (AdGuard DNS, Recommended)
+  and "Malware only" (Quad9). Service names and addresses are under "Details" on the page and in Settings > About.
+- If you turn on Threat Protection in NordVPN's own app, set this to Off so two filters don't overlap.
+- Your saved choice doesn't change, and new installs still start Off.
+
 WHAT'S NEW IN 1.4.2
 - Update prompts show the full version number (e.g. v1.4.1).
 

@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyFileVersion("1.4.2.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.4.2";
+        public const string Version = "1.5";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -95,6 +95,9 @@ namespace HallowVPN
                 foreach (var p in new[] { "connect", "servers", "protection", "settings" }) { w.Show(p); Snap.Save(w, Path.Combine(dir, p + "-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); }
                 // 1.4.1: the whole Settings page, About at the bottom
                 w.Show("settings"); Snap.Save(w, Path.Combine(dir, "settings-full" + sfx + ".png"), 1180, 0);
+                // 1.5: Threat protection on the recommended filter with Details open (normal + narrow, whole page)
+                var hs = c.S.DnsFilter; c.S.DnsFilter = "adguard"; w.ThreatDetails = true; w.Show("protection"); Snap.Save(w, Path.Combine(dir, "protection-details" + sfx + ".png"), 1180, 0);
+                Snap.Save(w, Path.Combine(dir, "protection-details-narrow" + sfx + ".png"), w.MinWidth, 0); w.ThreatDetails = false; c.S.DnsFilter = hs;
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);

@@ -9,6 +9,21 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.5: a tidier Threat protection page
+
+The **Threat protection** page names its choices by what they do: **Off**, **Ads, trackers and malware - independent filter**
+(AdGuard DNS, now marked **Recommended**) and **Malware only** (Quad9). Still DNS only - no driver, no admin.
+
+- The choices no longer show service names or addresses; a quiet **Details** line under them does (with a note that the
+  independent filter sends lookups to AdGuard DNS, a no-log filtering service, instead of the VPN's own DNS), and Settings > About
+  lists both services.
+- A note under the choices: if you turn on Threat Protection in NordVPN's own app, set this to Off so two filters don't overlap.
+  (Hallow VPN doesn't read the NordVPN app's settings, so it can't tell - it just says so.)
+- Why not NordVPN's own filter: Nord's Threat Protection Lite is a switch inside Nord's apps, not a public filtering DNS service -
+  its addresses answered blocked domains normally, so it isn't offered.
+- **Your saved choice doesn't change**, and new installs still start Off. status.json's `dnsFilter` is unchanged (`"off"`,
+  `"adguard"`, `"quad9"`).
+
 ## New in 1.4.2: full version numbers
 
 Update prompts show the full version number (e.g. v1.4.1).

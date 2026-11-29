@@ -61,7 +61,7 @@ namespace HallowVPN
                 "WireGuard's own no-admin option: an administrator can set HKLM\\Software\\WireGuard\\LimitedOperatorUI = 1 and add you to Windows' \"Network Configuration Operators\" group; then WireGuard's OWN window lets you switch its tunnels without admin. That's a system change and it doesn't cover other apps starting tunnels, so Hallow VPN doesn't do it." }));
             sp.Children.Add(Section("Good to know"));
             sp.Children.Add(Bullets(new[] {
-                "The fast tunnel's settings: address 10.5.0.2, DNS 103.86.96.100 and 103.86.99.100, the server's own public key from the server list, port 51820. Everything goes through it (IPv4 and IPv6 - the VPN has no IPv6, so IPv6 just stops).",
+                "The fast tunnel's settings: address 10.5.0.2, DNS as set on the Threat protection page (the VPN's own when it's off), the server's own public key from the server list, port 51820. Everything goes through it (IPv4 and IPv6 - the VPN has no IPv6, so IPv6 just stops).",
                 "Split tunnel \"Only these\" applies to the compatible tunnel only; with Automatic, the compatible tunnel is used then.",
                 "Hallow Torrents finds the tunnel by itself (Hallow VPN's status says which adapter is in use).",
                 "The kill switch from Hallow VPN 1.0 blocks the fast tunnel - upgrade it on the Kill switch page." }));

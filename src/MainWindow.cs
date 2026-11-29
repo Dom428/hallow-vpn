@@ -265,12 +265,18 @@ namespace HallowVPN
             t.Click += (s, e) => click(); return t;
         }
         // a choice card: a chip-like button with a title and a muted line
-        Border Choice(string title, string text, bool on, Action pick, string tip = null)
+        // 1.5: badge = a small pill after the title ("Recommended")
+        Border Choice(string title, string text, bool on, Action pick, string tip = null, string badge = null)
         {
             var sp = new StackPanel();
-            var top = new StackPanel { Orientation = Orientation.Horizontal };
-            top.Children.Add(Icons.Make(on ? "circle-check" : "circle", 14, on ? Ui.R("AccentBrush") : Ui.R("Faint")));
-            var tt = Ui.T(title, 13.5, true); tt.Margin = new Thickness(10, 0, 0, 0); top.Children.Add(tt);
+            var top = new DockPanel();
+            var ic = Icons.Make(on ? "circle-check" : "circle", 14, on ? Ui.R("AccentBrush") : Ui.R("Faint")); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); DockPanel.SetDock(ic, Dock.Left); top.Children.Add(ic);
+            var tt = Ui.T(title, 13.5, true); tt.Margin = new Thickness(10, 0, 0, 0); tt.TextWrapping = TextWrapping.Wrap; top.Children.Add(tt);
+            if (badge != null)
+            {
+                var p = Ui.Pill(badge, "AccentBrush", "AccentGlow"); p.Margin = new Thickness(8, 0, 0, -3);
+                tt.Inlines.Add(new System.Windows.Documents.InlineUIContainer(p) { BaselineAlignment = BaselineAlignment.Center });
+            }
             sp.Children.Add(top);
             var m = Ui.Muted(text, 12); m.Margin = new Thickness(24, 3, 0, 0); sp.Children.Add(m);
             // 1.4: a surface, no outline; the chosen one a step lighter with the accent edge
@@ -789,7 +795,7 @@ namespace HallowVPN
             "Compatible tunnel: IKEv2 (EAP-MSCHAPv2) through Windows' built-in VPN client.",
             "Fast tunnel: NordLynx, NordVPN's WireGuard protocol, through the official WireGuard for Windows (download.wireguard.com).",
             "Home mode: Tailscale exit nodes, through your own Tailscale app.",
-            "Threat protection: AdGuard DNS (ads, trackers and malware) or Quad9 (malware only).",
+            "Threat protection: AdGuard DNS (independent filter, recommended) or Quad9 (malware only) - DNS only, nothing installed.",
             "Kill switch: Windows Firewall rules. Updates: GitHub releases.",
             "Icons: Font Awesome Free (licence in FontAwesome-LICENSE.txt). Country flags: flagcdn.com." };
     }
