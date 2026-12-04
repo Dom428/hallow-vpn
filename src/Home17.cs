@@ -275,7 +275,8 @@ namespace HallowVPN
         FrameworkElement ConnectPage()
         {
             heroPing = null; statSession = null; clock2 = null; hTraffic = null;
-            var sp = new StackPanel { Margin = new Thickness(32, 20, 32, 28), Tag = "page" };
+            // 1.7.1: the whole window's width (up to an ultra-wide limit, then centred) - the map, status and list share it (Connect171.cs)
+            var sp = new StackPanel { Margin = new Thickness(Layout171.Margin, 20, Layout171.Margin, 28), MaxWidth = Layout171.MaxContent + 2 * Layout171.Margin };
             bool can = (c.HasAccount || (c.ProtoFor(false) == Controller.ProtoWg && c.NordLynxReady)) && c.Home.Current == null;
             var search = SearchArea(can); Panel.SetZIndex(search, 10); sp.Children.Add(search);   // its results float over the hero
             // the notes that need a step first (as in 1.6)
@@ -292,7 +293,7 @@ namespace HallowVPN
             }
             if (c.Ipv6 && !c.KillSwitchOn && c.S.SplitMode != Split.Only) sp.Children.Add(Ui.Note("This PC has IPv6 internet. The compatible tunnel carries IPv4 only, so IPv6 traffic can go around the VPN. The kill switch blocks public IPv6 (Kill switch page).", "Amber", "AmberBg"));
 
-            sp.Children.Add(Hero(can, winLogin));
+            var heroEl = Hero(can, winLogin); sp.Children.Add(heroEl);
             if (c.LastError != null) { var e = Ui.Note(c.LastError, "Red", "RedBg"); e.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(e); if (c.Phase == Phase.Off) sp.Children.Add(Wrap(Go("fix", "Fix my connection"))); }
             if (c.Phase == Phase.On) sp.Children.Add(DetailsArea());
 
@@ -325,20 +326,16 @@ namespace HallowVPN
             chips.Children.Add(StatePill("Auto-reconnect " + (c.S.AutoReconnect ? "on" : "off"), c.S.AutoReconnect ? "Green" : "Muted", () => Show("settings")));
             if (c.Game != null) chips.Children.Add(StatePill("Playing: " + c.Game, "AccentBrush", () => Show("gaming")));
             sp.Children.Add(chips);
-            return Scroll(sp);
+            var sv = Scroll(sp);
+            // the map is as tall as the visible page allows: re-place it whenever the window changes size
+            var hp = heroEl as HeroPanel171;
+            if (hp != null) { hp.ViewHeight = () => sv.ActualHeight; /* not ViewportHeight: the scroll area updates that a moment later */ sv.SizeChanged += (s, e) => { if (e.HeightChanged) hp.InvalidateMeasure(); }; }
+            return sv;
         }
 
-        // ---- the hero card: the map, the status over it, one big button and small chips
+        // ---- the hero: the map card, the status panel (one big button and small chips) and the Locations list (1.7.1: side by side or stacked)
         FrameworkElement Hero(bool can, bool winLogin)
         {
-            var grid = new Grid { Height = 340 };
-            if (heroMap == null) heroMap = new MapView { Still = Snap.On };
-            var oldParent = heroMap.Parent as Panel; if (oldParent != null) oldParent.Children.Remove(heroMap);
-            grid.Children.Add(heroMap);
-            // where things are on the map
-            var countries = c.Book.Countries.Select(x => Places.Of(x.Code)).Where(p => p != null).Select(p => p.Value).ToList();
-            if (countries.Count == 0) countries = c.Book.AllCached().Select(s => s.Code).Concat(c.S.Favourites.Select(f => f.Code)).Distinct().Select(Places.Of).Where(p => p != null).Select(p => p.Value).ToList();
-            var home = Places.Of(Places.HomeCountry());
             string code = null, place = null; Point? at = null;
             if (c.Phase == Phase.On && c.Current != null)
             {
@@ -351,37 +348,30 @@ namespace HallowVPN
                 else if (c.CurrentTarget.Kind == "server") { var s = c.Book.Find(c.CurrentTarget.Value); if (s != null) { code = s.Code; place = s.Name; at = s.Lat != 0 || s.Lon != 0 ? new Point(s.Lon, s.Lat) : Places.Of(s.Code); } }
             }
             var state = c.Phase == Phase.On ? "on" : c.Phase == Phase.Connecting ? "connecting" : "off";
-            heroMap.Set(countries, home, at, state, !Snap.On);
-            heroMap.PulseOn(at != null && state != "off" && c.Game == null);
-            heroMap.ToolTip = home != null ? "The hollow ring is your country (from Windows' region setting - never a precise place); the bright dot is the server." : null;
+            var mapCard = MapCard171(code, at, state);
 
-            // the left part stays readable: the map fades into the card's colour behind the text
-            var bg = ((SolidColorBrush)Ui.R("MapBg")).Color;
-            var fade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
-            fade.GradientStops.Add(new GradientStop(Color.FromArgb(210, bg.R, bg.G, bg.B), 0)); fade.GradientStops.Add(new GradientStop(Color.FromArgb(150, bg.R, bg.G, bg.B), 0.3)); fade.GradientStops.Add(new GradientStop(Color.FromArgb(0, bg.R, bg.G, bg.B), 0.56));
-            grid.Children.Add(new Border { Background = fade, IsHitTestVisible = false });
-
-            var left = new StackPanel { Margin = new Thickness(30, 0, 24, 0), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = 440 };
+            // 1.7.1: the status has its own panel - beside the map on a wide window, under it on a narrow one
+            var left = new StackPanel();
             string word, key, bgKey;
             if (c.Phase == Phase.On) { word = "Protected"; key = "Green"; bgKey = "GreenBg"; }
             else if (c.Phase == Phase.Connecting) { word = "Connecting…"; key = "Amber"; bgKey = "AmberBg"; }
             else if (c.Phase == Phase.Disconnecting) { word = "Disconnecting…"; key = "Amber"; bgKey = "AmberBg"; }
             else if (c.PausedForGame) { word = "Paused for your game"; key = "Lilac"; bgKey = "LilacBg"; }
             else { word = "Not protected"; key = "Red"; bgKey = "RedBg"; }
-            var head = new StackPanel { Orientation = Orientation.Horizontal };
+            var head = new Grid(); head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); head.ColumnDefinitions.Add(new ColumnDefinition());
             var shield = new Grid { Width = 40, Height = 40, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             shield.Children.Add(new Ellipse { Fill = Ui.R(bgKey) });
             if (c.Phase == Phase.Connecting || c.Phase == Phase.Disconnecting) shield.Children.Add(Ring(Ui.R(key)));
             var si = Icons.Make("shield-halved", 18, Ui.R(key)); si.HorizontalAlignment = HorizontalAlignment.Center; si.VerticalAlignment = VerticalAlignment.Center; shield.Children.Add(si);
             head.Children.Add(shield);
-            head.Children.Add(new TextBlock { Text = word, FontSize = 28, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Head, Foreground = Ui.R(key), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 380 });
+            var wordT = new TextBlock { Text = word, FontSize = 28, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Head, Foreground = Ui.R(key), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; Grid.SetColumn(wordT, 1); head.Children.Add(wordT);
             left.Children.Add(head);
-            var where = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(54, 6, 0, 0) };
-            if (code != null) { var f = Ui.RoundFlag(code, 20); f.Margin = new Thickness(0, 0, 9, 0); where.Children.Add(f); }
+            var where = new DockPanel { Margin = new Thickness(54, 6, 0, 0) };
+            if (code != null) { var f = Ui.RoundFlag(code, 20); f.Margin = new Thickness(0, 0, 9, 0); f.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(f, Dock.Left); where.Children.Add(f); }
             string whereText = place ?? (c.Phase == Phase.Connecting ? (c.CurrentTarget != null ? "Picking " + TargetLabel(c.CurrentTarget) + "…" : "Picking a server…")
                 : c.PausedForGame ? (c.Game ?? "A game") + " is running - back 10 s after it closes"
                 : c.Phase == Phase.Off ? "Your traffic goes out directly" : "");
-            where.Children.Add(new TextBlock { Text = whereText, FontSize = 15, FontWeight = place != null ? FontWeights.SemiBold : FontWeights.Normal, Foreground = place != null ? Ui.R("Text") : Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 360 });
+            where.Children.Add(new TextBlock { Text = whereText, FontSize = 15, FontWeight = place != null ? FontWeights.SemiBold : FontWeights.Normal, Foreground = place != null ? Ui.R("Text") : Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
             left.Children.Add(where);
 
             // ONE big button
@@ -390,15 +380,15 @@ namespace HallowVPN
             else if (c.Phase == Phase.Connecting) big = Ui.Btn("Cancel", () => c.Cancel());
             else if (c.Phase == Phase.Disconnecting) { big = Ui.Btn("Disconnecting…", null); big.IsEnabled = false; }
             else { var t = Target.Parse(c.S.LastTarget); big = Ui.Btn("Connect", () => Act(c.Connect(t, true)), true); big.IsEnabled = can; big.ToolTip = "Quick connect: " + TargetLabel(t); }
-            big.Width = 260; big.Height = 48; big.FontSize = 15; big.HorizontalAlignment = HorizontalAlignment.Left; big.Margin = new Thickness(0, 22, 0, 0);
-            left.Children.Add(big);
+            big.Height = 48; big.FontSize = 15; big.Margin = new Thickness(0);
+            var btns = new StackPanel(); btns.Children.Add(big);
             if (c.Phase == Phase.Off)
             {
                 var t = Target.Parse(c.S.LastTarget);
-                var q = Ui.Muted("Quick connect · " + TargetLabel(t), 11.5); q.Margin = new Thickness(2, 6, 0, 0); left.Children.Add(q);
+                var q = Ui.Muted("Quick connect · " + TargetLabel(t), 11.5); q.Margin = new Thickness(2, 6, 0, 0); btns.Children.Add(q);
             }
             // small chips
-            var chips = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
+            var chips = new WrapPanel();
             if (c.Phase == Phase.On)
             {
                 if (c.CurrentTarget == null || c.CurrentTarget.Kind != "gaming") chips.Children.Add(ChipButton("gamepad", "Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true)), true));
@@ -419,14 +409,26 @@ namespace HallowVPN
                 var np = c.ProtoFor(false);
                 chips.Children.Add(HeroChip(np == Controller.ProtoWg ? "bolt" : "lock", null, np == Controller.ProtoWg ? "Fast tunnel" : "Compatible tunnel", "The tunnel the next connect uses (Fast tunnel page)"));
             }
-            if (chips.Children.Count > 0) left.Children.Add(chips);
-            grid.Children.Add(left);
+            // two shapes: a column beside the map (wide), or a strip under it - words left, the big button right (narrow)
+            var sg = new Grid();
+            sg.ColumnDefinitions.Add(new ColumnDefinition()); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            for (int i = 0; i < 3; i++) sg.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            sg.Children.Add(left); sg.Children.Add(btns); sg.Children.Add(chips);
+            Action<bool> mode = wide =>
+            {
+                Grid.SetRow(left, 0); Grid.SetColumn(left, 0); Grid.SetColumnSpan(left, wide ? 2 : 1); left.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetRow(btns, wide ? 1 : 0); Grid.SetColumn(btns, wide ? 0 : 1); Grid.SetColumnSpan(btns, wide ? 2 : 1); Grid.SetRowSpan(btns, wide ? 1 : 2);
+                btns.Margin = wide ? new Thickness(0, 20, 0, 0) : new Thickness(24, 0, 0, 0); btns.VerticalAlignment = VerticalAlignment.Center;
+                big.Width = wide ? double.NaN : 240; big.HorizontalAlignment = wide ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+                Grid.SetRow(chips, wide ? 2 : 1); Grid.SetColumn(chips, 0); Grid.SetColumnSpan(chips, wide ? 2 : 1);
+                chips.Margin = wide ? new Thickness(0, 16, 0, -6) : new Thickness(54, 12, 0, -6);
+            };
+            mode(true);
+            var status = Ui.Card(sg, 22);
             UpdateHealth17();
-            // rounded card: the map is clipped to it
-            var card = new Border { Child = grid, CornerRadius = new CornerRadius(14), Background = Ui.R("MapBg"), Margin = new Thickness(0, 4, 0, 0) };
-            grid.SizeChanged += (s, e) => grid.Clip = new RectangleGeometry(new Rect(0, 0, grid.ActualWidth, grid.ActualHeight), 14, 14);
-            grid.Clip = new RectangleGeometry(new Rect(0, 0, 4000, 340), 14, 14);
-            return card;
+            hero = new HeroPanel171 { Mode = mode };
+            hero.Children.Add(mapCard); hero.Children.Add(status); hero.Children.Add(LocationsCard171(can));
+            return hero;
         }
         // a slowly turning ring around the shield while connecting
         FrameworkElement Ring(Brush b)

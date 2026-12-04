@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.7.1.0")]
+[assembly: AssemblyFileVersion("1.7.1.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.7";
+        public const string Version = "1.7.1";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -113,7 +113,12 @@ namespace HallowVPN
                 w.SnapSearch = "ger"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-search" + sfx + ".png"), 1180, 760); w.SnapSearch = null;
                 var c4 = new Controller(true, true); c4.SnapSetup(true); var w4 = new MainWindow(c4); c4.Disconnect(true); w4.Show("connect");
                 Snap.Save(w4, Path.Combine(dir, "connect-off" + sfx + ".png"), 1180, 760); Snap.Save(w4, Path.Combine(dir, "connect-off-narrow" + sfx + ".png"), w4.MinWidth, w4.MinHeight);
-                c4.SnapConnecting(); w4.Show("connect"); Snap.Save(w4, Path.Combine(dir, "connect-connecting" + sfx + ".png"), 1180, 760);
+                // 1.7.1: the Connection page at every size - the smallest window, 1280 x 800, maximized on 1080p and 1440p screens
+                foreach (var sz in new[] { new Size(1280, 800), new Size(1920, 1032), new Size(2560, 1392) }) Snap.Save(w4, Path.Combine(dir, "connect-off-" + sz.Width + sfx + ".png"), sz.Width, sz.Height);
+                foreach (var sz in new[] { new Size(1280, 800), new Size(1920, 1032) }) { w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-" + sz.Width + sfx + ".png"), sz.Width, sz.Height); }
+                w.SnapPick = "SE"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-picked" + sfx + ".png"), 1280, 800); Snap.Save(w, Path.Combine(dir, "connect-picked-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); w.SnapPick = null;
+                Snap.Save(w4, Path.Combine(dir, "connect-off-1100" + sfx + ".png"), 1100, 700);
+                c4.SnapConnecting(); w4.Show("connect"); Snap.Save(w4, Path.Combine(dir, "connect-connecting" + sfx + ".png"), 1180, 760); Snap.Save(w4, Path.Combine(dir, "connect-connecting-1920" + sfx + ".png"), 1920, 1032);
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);

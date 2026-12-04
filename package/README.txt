@@ -49,6 +49,15 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.7.1 - THE CONNECTION PAGE USES THE WHOLE WINDOW
+- The map fills the window's width and keeps its shape (the whole world, centred); a bigger window
+  gets a bigger map, maximized nothing is left empty.
+- The status and a new Locations list sit beside the map on a wide window and under it on a narrow
+  one; at the smallest window the big Connect button is still on screen.
+- Click or tap a dot on the map to pick that country (its name shows when you point at it);
+  double-click connects - the same as double-clicking it in the Locations list. Keyboard: Tab into
+  the list, arrow keys move, Enter connects.
+
 WHAT'S NEW IN 1.7 - A CONNECTION PAGE THAT FEELS LIKE A VPN APP
 - A world map card: a dot for each country with servers, the server you're on lit up, and a line
   from your country (only the country, from Windows' region setting - nothing is looked up). The map

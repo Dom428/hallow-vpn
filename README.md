@@ -9,6 +9,24 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.7.1: the Connection page uses the whole window
+
+- **The map fills the width** and keeps its shape - the whole world, never cropped, centred. A bigger window gets a bigger map;
+  maximized, nothing is left empty on the right. On very wide screens the page stays a centred column.
+- **The status and a new Locations list sit beside the map** on a wide window (Protected / Not protected, the big Connect or
+  Disconnect, the chips, then every country Hallow VPN has servers in), and **under it** on a narrow one - at the smallest window
+  the status and its big button are still on screen without scrolling.
+- **Click or tap a dot on the map** to pick that country (its name shows when you point at it); **double-click** connects to it -
+  exactly what a double-click on that country in the Locations list does. The list and the map follow each other, and the button
+  under the list says where it connects ("Connect to Sweden").
+- **Keyboard**: Tab into the Locations list, arrow keys move through it (and pick on the map), Enter connects.
+- Connected, the map's view now centres on you and the server (the status has its own panel), and a maximized window shows more of
+  the region instead of bigger dots. Nothing else changed: connecting, Search, Recents, Statistics and Details work as in 1.7.
+
+![Maximized, 1920 x 1080 (made-up data)](docs/connect-maximized.png)
+
+![The smallest window (made-up data)](docs/connect-small.png)
+
 ## New in 1.7: a Connection page that feels like a VPN app
 
 The Connection page is redesigned around one big card - still Hallow's colours, fonts and orange accent, and nothing removed.
@@ -311,7 +329,11 @@ files), and in the test copy: `nextProtocol` / `needsUac` / `target` / `windowsL
 NordLynx (fake tunnel), and `connect ... --keep-target` leaving the remembered target alone. 1.7 adds the land converter on made-up GeoJSON (holes, MultiPolygons, the text form and
 broken files), the built-in map (land where it should be, the Natural Earth credit), a place for every country with a flag, the map
 views, Recents, Statistics (days, the week, pruning, data differences), Search, the tray dot and tooltip, settings round trips and
-1.6 files, and snap-mode controllers recording Recents and game pauses. The test run stops itself after 5 minutes.
+1.6 files, and snap-mode controllers recording Recents and game pauses. 1.7.1 adds the Connection page's layout rules at 1080 window sizes
+(inside the window, nothing overlapping, the map's 2.5 : 1 shape, side by side from 1040 px of content, the status on screen at
+960 x 600), the map's hit-testing (nearest dot within a fingertip's radius, the sea, close dots, zoomed views, the connected server)
+and the real page in a snap-mode controller: picks follow between the map and the list, a double-click in either connects (the
+fake VPN layer), and nothing connects while busy. The test run stops itself after 5 minutes.
 
 `tools\make-land.ps1 -GeoJson <ne_110m_land.geojson>` rebuilds `src\map\land.txt` (the map's land dots) from Natural Earth's file;
 `build.ps1` embeds it when it's there (without it the map draws a plain latitude / longitude grid).

@@ -431,7 +431,7 @@ namespace HallowVPN
         {
             Action work = () => { string e; c.Book.LoadCountries(false, out e); };
             if (Snap.On) { work(); return; }
-            new Thread(() => { work(); Dispatcher.BeginInvoke(new Action(() => { if (page == "servers") BuildPage(); })); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+            new Thread(() => { work(); Dispatcher.BeginInvoke(new Action(() => { if (page == "servers") BuildPage(); else if (page == "connect" && c.Book.Countries.Count > 0) SoonRebuild(); })); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
         }
         void LoadServers(bool force)
         {

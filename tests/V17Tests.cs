@@ -53,7 +53,7 @@ namespace HallowVPN.Tests
             var w = MapViewBox.World;
             ok(w.Zoom == 1 && w.Off == 0.5, "1.7 map: not connected = the whole world, centred");
             var v = MapViewBox.Around(Places.Of("GB"), Places.Of("NL").Value);
-            ok(v.Zoom > 1 && v.Zoom <= 2 && v.Lon > -1 && v.Lon < 5 && v.Off > 0.5, "1.7 map: connected eases toward the two ends (never closer than 2x), right of the status text");
+            ok(v.Zoom > 1 && v.Zoom <= 2 && v.Lon > -1 && v.Lon < 5 && v.Off == 0.5, "1.7 map: connected eases toward the two ends (never closer than 2x); 1.7.1: centred - the status has its own panel");
             var far = MapViewBox.Around(Places.Of("GB"), Places.Of("AU").Value);
             ok(far.Zoom == 1, "1.7 map: a far server keeps the whole world in view");
             var half = MapViewBox.Lerp(w, v, 0.5);
@@ -158,7 +158,7 @@ namespace HallowVPN.Tests
             // ---- the version
             var fv = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location);
             ok(MainWindow.PoweredBy.Any(x => x.Contains("made with Natural Earth") && x.Contains("public domain")), "1.7: Settings > About credits Natural Earth for the map");
-            ok(Program.Version == "1.7" && typeof(Program).Assembly.GetName().Version == new Version(1, 7, 0, 0) && fv.FileVersion == "1.7.0.0", "1.7: version 1.7, file version 1.7.0.0");
+            ok(fv.FileVersion.StartsWith("1.7."), "1.7: a 1.7.x file version (1.7.1 checks its own)");
         }
     }
 }

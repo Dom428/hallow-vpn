@@ -71,7 +71,9 @@ namespace HallowVPN
     public struct MapViewBox
     {
         public double Lon, Lat, Zoom, Off;   // Off: where the centre sits across the card (0.5 = the middle)
-        public static readonly MapViewBox World = new MapViewBox { Lon = 12, Lat = 18, Zoom = 1, Off = 0.5 };
+        // 1.7.1: the whole world is 360 x 144 degrees (86 N to 58 S) - the map keeps that 2.5 : 1 shape at every window size
+        public const double Span = 144;
+        public static readonly MapViewBox World = new MapViewBox { Lon = 12, Lat = 14, Zoom = 1, Off = 0.5 };
         // eases toward the server's region: both ends of the arc in view (and a little room), never closer than 2x
         public static MapViewBox Around(Point? from, Point to)
         {
@@ -80,9 +82,15 @@ namespace HallowVPN
             double w = Math.Max(lon1 - lon0, 1) + 70, h = Math.Max(lat1 - lat0, 1) + 40;
             double z = Math.Max(1, Math.Min(2.0, Math.Min(360 / w, 140 / h)));
             if (z < 1.25) return World;   // far apart: the whole world shows both best
-            return new MapViewBox { Lon = (lon0 + lon1) / 2, Lat = (lat0 + lat1) / 2, Zoom = z, Off = 0.68 };   // right of the status text
+            return new MapViewBox { Lon = (lon0 + lon1) / 2, Lat = (lat0 + lat1) / 2, Zoom = z, Off = 0.5 };   // 1.7.1: the status has its own panel - centred
         }
         public static MapViewBox Lerp(MapViewBox a, MapViewBox b, double t) { return new MapViewBox { Lon = a.Lon + (b.Lon - a.Lon) * t, Lat = a.Lat + (b.Lat - a.Lat) * t, Zoom = a.Zoom + (b.Zoom - a.Zoom) * t, Off = a.Off + (b.Off - a.Off) * t }; }
+    }
+
+    // 1.7.1: a dot on the map - a country Hallow VPN knows servers in
+    public class MapSpot
+    {
+        public string Code, Name; public double Lon, Lat;
     }
 
     public class MapView : FrameworkElement
@@ -92,7 +100,10 @@ namespace HallowVPN
         public static readonly DependencyProperty EaseProperty = DependencyProperty.Register("Ease", typeof(double), typeof(MapView), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
         public double Ease { get { return (double)GetValue(EaseProperty); } set { SetValue(EaseProperty, value); } }
 
-        public List<Point> Countries = new List<Point>();   // server countries (X = lon, Y = lat)
+        public List<MapSpot> Spots = new List<MapSpot>();   // server countries (X = lon, Y = lat)
+        public string Selected;                              // 1.7.1: the country picked on the map or in the list
+        public string ServerCode;                            // the country of the connected / connecting server
+        public Action<string> OnPick, OnOpen;                // 1.7.1: a click / tap on a dot picks it, a double-click connects
         public Point? Home;                                  // you: a country, approximately
         public Point? Server;                                // the connected / connecting server
         public string State = "off";                         // off / connecting / on
@@ -103,9 +114,9 @@ namespace HallowVPN
         public MapView() { ClipToBounds = true; SnapsToDevicePixels = false; Unloaded += (s, e) => StopPulse(); }
 
         // what the map shows; animates (eases) to a new view only when the view really changes
-        public void Set(List<Point> countries, Point? home, Point? server, string state, bool animate)
+        public void Set(List<MapSpot> spots, Point? home, Point? server, string state, bool animate)
         {
-            Countries = countries ?? new List<Point>(); Home = home; Server = server; State = state;
+            Spots = spots ?? new List<MapSpot>(); Home = home; Server = server; State = state;
             var target = server != null && state == "on" ? MapViewBox.Around(home, server.Value) : MapViewBox.World;
             if (Math.Abs(target.Lon - to.Lon) > 0.01 || Math.Abs(target.Lat - to.Lat) > 0.01 || Math.Abs(target.Zoom - to.Zoom) > 0.001)
             {
@@ -134,13 +145,76 @@ namespace HallowVPN
         }
         void StopPulse() { pulsing = false; BeginAnimation(PulseProperty, null); Pulse = 0; }
 
-        // equirectangular, filling the box: at zoom 1 the world's width (or 140 degrees of latitude) fits
-        public double Scale(MapViewBox v) { double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight); return Math.Max(w / 360, h / 140) * v.Zoom; }
-        public Point Project(MapViewBox v, double lon, double lat)
+        // 1.7.1: equirectangular, FITTED into the box (never cropped): at zoom 1 the whole world shows, keeping its shape, centred
+        // zoomed in (connected), a big map stops at MaxPxPerDegree - a maximized window shows more of the region, not giant dots
+        public const double MaxPxPerDegree = 6;
+        public static double ScaleFor(MapViewBox v, double w, double h)
         {
-            double s = Scale(v), w = ActualWidth, h = ActualHeight;
-            // zoomed in, the card's left part carries the status: the view's centre sits right of the middle
+            double fit = Math.Min(Math.Max(1, w) / 360, Math.Max(1, h) / MapViewBox.Span);
+            double z = v.Zoom <= 1 ? v.Zoom : Math.Min(v.Zoom, Math.Max(1, MaxPxPerDegree / fit));
+            return fit * z;
+        }
+        public static Point ProjectFor(MapViewBox v, double w, double h, double lon, double lat)
+        {
+            double s = ScaleFor(v, w, h);
             return new Point(w * v.Off + (lon - v.Lon) * s, h / 2 - (lat - v.Lat) * s);
+        }
+        public double Scale(MapViewBox v) { return ScaleFor(v, ActualWidth, ActualHeight); }
+        public Point Project(MapViewBox v, double lon, double lat) { return ProjectFor(v, ActualWidth, ActualHeight, lon, lat); }
+
+        // ---- 1.7.1: picking a dot with the mouse or a finger (keyboard users have the Locations list)
+        public const double HitRadius = 13;   // pixels around a dot that count - roomy enough for a fingertip
+        // the country whose dot is nearest to p (within the radius), or null
+        public static string HitCode(IList<MapSpot> spots, MapViewBox v, double w, double h, Point p, double radius = HitRadius)
+        {
+            if (spots == null || spots.Count == 0 || w < 2 || h < 2) return null;
+            var pts = spots.Select(x => ProjectFor(v, w, h, x.Lon, x.Lat)).ToList();
+            int i = Nearest(pts, p, radius);
+            return i < 0 ? null : spots[i].Code;
+        }
+        public static int Nearest(IList<Point> pts, Point p, double radius)
+        {
+            int best = -1; double bd = radius * radius;
+            for (int i = 0; i < pts.Count; i++) { double dx = pts[i].X - p.X, dy = pts[i].Y - p.Y, d = dx * dx + dy * dy; if (d <= bd) { bd = d; best = i; } }
+            return best;
+        }
+        public string CodeAt(Point p)
+        {
+            var spots = Spots.ToList();
+            if (Server != null && State != "off" && ServerCode != null) spots.Add(new MapSpot { Code = ServerCode, Lon = Server.Value.X, Lat = Server.Value.Y });
+            return HitCode(spots, View, ActualWidth, ActualHeight, p);
+        }
+        string hover; System.Windows.Controls.ToolTip tip;
+        public string Hover { get { return hover; } }
+        string NameOf(string code) { var s = Spots.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)); return s != null && s.Name != null ? s.Name : code; }
+        protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            var p = e.GetPosition(this); var code = CodeAt(p);
+            Cursor = code != null ? System.Windows.Input.Cursors.Hand : null;
+            if (code != hover) { hover = code; InvalidateVisual(); }
+            if (code == null) { if (tip != null) tip.IsOpen = false; return; }
+            if (tip == null) tip = new System.Windows.Controls.ToolTip { Placement = System.Windows.Controls.Primitives.PlacementMode.Relative, PlacementTarget = this };
+            tip.Content = NameOf(code); tip.HorizontalOffset = p.X + 14; tip.VerticalOffset = p.Y + 16; tip.IsOpen = true;
+        }
+        protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (tip != null) tip.IsOpen = false;
+            if (hover != null) { hover = null; InvalidateVisual(); }
+        }
+        protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
+        {
+            base.OnMouseLeftButtonDown(e);
+            if (Click(e.GetPosition(this), e.ClickCount)) e.Handled = true;
+        }
+        // a click / tap at p: once picks the dot there, twice connects to it; false when p isn't on a dot
+        public bool Click(Point p, int count)
+        {
+            var code = CodeAt(p); if (code == null) return false;
+            if (count >= 2) { if (OnOpen != null) OnOpen(code); }
+            else { Selected = code; InvalidateVisual(); if (OnPick != null) OnPick(code); }
+            return true;
         }
 
         static Geometry landGeo, gridGeo;
@@ -191,8 +265,21 @@ namespace HallowVPN
                 dc.DrawLine(eq, Project(v, -180, 0), Project(v, 180, 0));
             }
             // the server countries
-            var dot = Ui.R("MapDot"); double dr = Math.Min(3.2, 1.8 + v.Zoom * 0.5);
-            foreach (var c in Countries) dc.DrawEllipse(dot, null, Project(v, c.X, c.Y), dr, dr);
+            var dot = Ui.R("MapDot"); double dr = Math.Min(3.6, 2.2 + v.Zoom * 0.5);
+            foreach (var c in Spots)
+            {
+                var p = Project(v, c.Lon, c.Lat);
+                bool on = string.Equals(c.Code, hover, StringComparison.OrdinalIgnoreCase);
+                dc.DrawEllipse(on ? Ui.R("Text") : dot, null, p, on ? dr + 1.5 : dr, on ? dr + 1.5 : dr);
+            }
+            // 1.7.1: the picked country: an accent ring
+            var sel = Selected == null ? null : Spots.FirstOrDefault(x => string.Equals(x.Code, Selected, StringComparison.OrdinalIgnoreCase));
+            if (sel != null)
+            {
+                var p = Project(v, sel.Lon, sel.Lat);
+                var pen = new Pen(Ui.R("AccentBrush"), 2); pen.Freeze();
+                dc.DrawEllipse(null, pen, p, 7.5, 7.5); dc.DrawEllipse(Ui.R("AccentBrush"), null, p, 3, 3);
+            }
             var key = State == "on" ? "Green" : State == "connecting" ? "Amber" : "AccentBrush";
             var hot = Ui.R(key);
             // the arc: you -> the server
