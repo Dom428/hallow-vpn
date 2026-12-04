@@ -62,11 +62,15 @@ namespace HallowVPN
         [DataMember] public string Protocol = Protocols.Auto;   // auto (NordLynx when set up, else IKEv2) / nordlynx / ikev2
         // 1.6
         [DataMember] public string DnsCustom1, DnsCustom2;      // Threat protection "Custom": your own DNS service's IPv4 addresses (the second optional)
+        // 1.7 (kept on this PC only)
+        [DataMember] public List<Recent> Recents;              // the Connection page's Recents row: the last places you connected to (at most 6)
+        [DataMember] public List<UsageDay> Usage;              // Statistics: time protected, data, pings and game pauses per day (the last 14 days)
 
         [OnDeserializing] void Defaults(StreamingContext c) { UseHallowIcon = true; UseHallowAccent = true; Look = "follow"; AutoReconnect = true; LastTarget = "fastest"; SplitMode = Split.All; GameMode = Games.ModeOff; HomeAllowLan = true; TrustWired = true; Protocol = Protocols.Auto; }
 
         public static VpnSettings Load()
         {
+            if (Frozen) { var z = new VpnSettings(); z.Fix(); return z; }   // 1.7: --snap never reads this PC's settings (Recents, Statistics, the last server)
             try
             {
                 if (File.Exists(FilePath))
@@ -92,6 +96,7 @@ namespace HallowVPN
             if (LastServer != null && !Nord.ValidHost(LastServer)) LastServer = null;
             Protocol = Protocols.Fix(Protocol);
             string d; DnsCustom1 = DnsAddr.Check(DnsCustom1, out d) == null ? d : null; DnsCustom2 = DnsAddr.Check(DnsCustom2, out d) == null && d != DnsCustom1 ? d : null;   // 1.6: only usable addresses
+            Recents = Recents17.Fix(Recents); Usage = Usage17.Fix(Usage);   // 1.7
             if (!Split.Modes.Contains(SplitMode)) SplitMode = Split.All;
             if (GameMode != Games.ModePause && GameMode != Games.ModeLowPing) GameMode = Games.ModeOff;
             if (Target.Parse(LastTarget) == null) LastTarget = "fastest";

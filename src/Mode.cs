@@ -145,7 +145,8 @@ namespace HallowVPN
             { "#3A3248", LightLine }, { "#2A2336", "#E6E0EF" }, { "#272033", LightPanel }, { "#463C58", LightHoverLine }, { "#ECE8F4", LightText },
             { "#58566A", "#BDB6CC" }, { "#CDCAD6", "#FFFFFF" },
             { "#D6D0E2", LightNav }, { "#9790A8", LightMuted }, { "#6E6684", "#8A8298" }, { "#A98BE0", LilacText }, { "#6E5A96", LightHoverLine },
-            { "#6ED28C", LightGreenText }, { "#F0BE5A", LightAmberText }, { "#E05A64", LightRed }, { "#2E2640", "#E4DCF3" }, { "#5AB4F0", "#2F65A8" } }; } }
+            { "#6ED28C", LightGreenText }, { "#F0BE5A", LightAmberText }, { "#E05A64", LightRed }, { "#2E2640", "#E4DCF3" }, { "#5AB4F0", "#2F65A8" },
+            { "#181325", "#EAE5F3" }, { "#3D3456", "#C9BFDB" }, { "#272036", "#DCD4E8" }, { "#8C7FB0", "#8576AE" } }; } }   // 1.7: the map
 
         // the light dictionary: accent text / lines -> the darkened accent, the Accent button filled, no glows, then the value swap
         public static string LightTheme(string xaml, string accent)

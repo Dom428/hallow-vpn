@@ -95,7 +95,7 @@ namespace HallowVPN
         {
             if (Phase != Phase.On || healthBusy) return;
             healthBusy = true;
-            ThreadPool.QueueUserWorkItem(_ => { try { PollHealthNow(); } catch { } ui.BeginInvoke(new Action(() => { healthBusy = false; var h = HealthChanged; if (h != null) h(); })); });
+            ThreadPool.QueueUserWorkItem(_ => { try { PollHealthNow(); } catch { } ui.BeginInvoke(new Action(() => { healthBusy = false; UsageHealth17(); var h = HealthChanged; if (h != null) h(); })); });
         }
         public void PollHealthNow()
         {

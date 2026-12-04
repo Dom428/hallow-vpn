@@ -46,6 +46,11 @@
     <!-- the country-code tile -->
     <SolidColorBrush x:Key="TileBg" Color="#2E2640"/>
     <SolidColorBrush x:Key="TileText" Color="#A98BE0"/>
+    <!-- 1.7: the Connection page's world map (light mode swaps these too - Mode.Map) -->
+    <SolidColorBrush x:Key="MapBg" Color="#181325"/>
+    <SolidColorBrush x:Key="MapLand" Color="#3D3456"/>
+    <SolidColorBrush x:Key="MapGrid" Color="#272036"/>
+    <SolidColorBrush x:Key="MapDot" Color="#8C7FB0"/>
     <!-- for the old checked/toggle states -->
     <SolidColorBrush x:Key="CheckedBg" Color="#40F07820"/>
     <SolidColorBrush x:Key="CheckedLine" Color="#F07820"/>

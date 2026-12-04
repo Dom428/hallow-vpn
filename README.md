@@ -9,6 +9,37 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## New in 1.7: a Connection page that feels like a VPN app
+
+The Connection page is redesigned around one big card - still Hallow's colours, fonts and orange accent, and nothing removed.
+
+- **A world map** drawn by Hallow VPN itself (vector, it scales with the window): land as a calm dot grid, a dot for every country
+  Hallow VPN knows servers in, the server you're on lit up with a soft pulse, and a line from **you** to it. "You" is only your
+  **country**, taken from Windows' own region setting - never a precise place, and nothing is looked up. When you connect, the map
+  eases toward that part of the world. The land comes from **Natural Earth** (1:110m land, public domain), reduced once to a 3 KB
+  file that's built into the app (`tools\make-land.ps1`); nothing is downloaded. The pulse runs at a low frame rate and stops
+  while you play.
+- **Over the map**: a shield, the country's flag, country and city, and **Protected** (green), **Not protected** (red),
+  **Connecting...** (with a turning ring) or **Paused for your game**. Under it one large button - **Connect** (Quick connect: your
+  usual choice, fastest unless you picked something else) or **Disconnect** - and small chips: Best for gaming, the tunnel, the
+  server, connected time and the live ping.
+- **Search all locations** at the top: countries, cities and servers Hallow VPN already has. Click one, or press Enter for the
+  first, to connect - with the same checks as the Servers page. A city connects to its least busy server.
+- **Recents**: Quick connect, then the last six places you connected to (a country's fastest server, or a specific server), with
+  round flags and scroll arrows. Right-click or "..." removes one. Only connects you asked for are added - not auto-reconnects or
+  game switches.
+- **Statistics**: time protected today and this week, data this session and this week, average live ping, and game pauses (and
+  low-ping switches) this week. Only what Hallow VPN measures on this PC while it runs: the data counters are read locally every
+  30 seconds while connected, the pings are the live pings to the server. Kept in `settings.json` for 14 days, never sent anywhere,
+  not in status.json.
+- **Details** (one click): everything the old card showed - server, tunnel, connected time, public IP, load, ping, data, live ping,
+  the slow-server hint, "Check my IP again" - and the leak test.
+- The **Servers** page shows round flags. The **tray icon** has a coloured dot - green protected, amber connecting, lilac paused
+  for a game, red not protected - and its tooltip says so.
+- Nothing else changed: connecting, the kill switch, Threat protection, the pipe and status.json work exactly as in 1.6.
+
+![Not connected, light mode (made-up data)](docs/connect-light.png)
+
 ## New in 1.6: three more Threat protection choices
 
 Still DNS only - no driver, no admin - and still Off for new installs. **Your saved choice doesn't change.**
@@ -277,9 +308,17 @@ connect / status / leak test / health with a fake tunnel, no game-time reconnect
 the kill switch upgrade with a fake firewall. 1.2.6 adds `needsUac` for every state, `--keep-target` parsing, picking Windows'
 sign-in box from made-up window lists (a test copy never starts rasphone or msiexec), the installer's folder and clean-up (temp
 files), and in the test copy: `nextProtocol` / `needsUac` / `target` / `windowsLogin` while off, connected over IKEv2 and over
-NordLynx (fake tunnel), and `connect ... --keep-target` leaving the remembered target alone. The test run stops itself after 5 minutes.
+NordLynx (fake tunnel), and `connect ... --keep-target` leaving the remembered target alone. 1.7 adds the land converter on made-up GeoJSON (holes, MultiPolygons, the text form and
+broken files), the built-in map (land where it should be, the Natural Earth credit), a place for every country with a flag, the map
+views, Recents, Statistics (days, the week, pruning, data differences), Search, the tray dot and tooltip, settings round trips and
+1.6 files, and snap-mode controllers recording Recents and game pauses. The test run stops itself after 5 minutes.
+
+`tools\make-land.ps1 -GeoJson <ne_110m_land.geojson>` rebuilds `src\map\land.txt` (the map's land dots) from Natural Earth's file;
+`build.ps1` embeds it when it's there (without it the map draws a plain latitude / longitude grid).
 
 ## Credits
+
+World map: made with [Natural Earth](https://www.naturalearthdata.com) (1:110m land, public domain), built into the app.
 
 Flags: [flagcdn.com](https://flagcdn.com) (country flags are public domain), built into the app.
 

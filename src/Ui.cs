@@ -151,6 +151,22 @@ namespace HallowVPN
             return new Border { Width = size + 6, Height = size - 4, CornerRadius = new CornerRadius(2), Background = R("TileBg"), VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = string.IsNullOrEmpty(code) ? "--" : code.ToUpperInvariant(), FontSize = size * 0.46, FontWeight = FontWeights.Bold, FontFamily = Mono, Foreground = R("TileText"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         }
+        // 1.7: the flag in a circle (the middle of the flag, filling it), a thin ring around it; the code in a round tile without one
+        public static FrameworkElement RoundFlag(string code, double size = 28)
+        {
+            var g = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center, ToolTip = string.IsNullOrEmpty(code) ? null : code.ToUpperInvariant() };
+            var flag = Flag(code);
+            if (flag != null)
+            {
+                var brush = new ImageBrush(flag) { Stretch = Stretch.UniformToFill }; RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality); brush.Freeze();
+                g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = brush });
+                g.Children.Add(new System.Windows.Shapes.Ellipse { Stroke = R("Line"), StrokeThickness = 1 });
+                return g;
+            }
+            g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = R("TileBg") });
+            g.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(code) ? "--" : code.ToUpperInvariant(), FontSize = size * 0.34, FontWeight = FontWeights.Bold, FontFamily = Mono, Foreground = R("TileText"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            return g;
+        }
         // a small load bar (0-100%): green / amber / red
         public static FrameworkElement LoadBar(int load, double width = 60)
         {

@@ -49,6 +49,19 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.7 - A CONNECTION PAGE THAT FEELS LIKE A VPN APP
+- A world map card: a dot for each country with servers, the server you're on lit up, and a line
+  from your country (only the country, from Windows' region setting - nothing is looked up). The map
+  is built in (made with Natural Earth, public domain); nothing is downloaded.
+- Over it: Protected / Not protected / Connecting..., the flag, country and city, one big Connect
+  or Disconnect, and small chips (Best for gaming, tunnel, server, time, ping).
+- Search all locations: countries, cities and servers; Enter connects to the first one.
+- Recents: Quick connect and the last six places you connected to (right-click or "..." removes one).
+- Statistics: time protected, data, average ping and game pauses - measured on this PC, kept on
+  this PC only (14 days).
+- Details (one click): public IP, tunnel, load, health and the leak test, as before.
+- Round flags on the Servers page; the tray icon has a coloured dot (green = protected).
+
 WHAT'S NEW IN 1.6 - THREAT PROTECTION: THREE MORE CHOICES
 - "Ads, trackers, malware and adult sites - family filter" (AdGuard DNS Family): the independent filter plus adult sites.
 - "Malware only" lets you pick the service inside its card: Quad9 (as before) or Cloudflare (often faster for games).
@@ -139,5 +152,6 @@ WHAT'S NEW IN 1.0
   (Tailscale) and the family link.
 
 CREDITS
+World map: made with Natural Earth (https://www.naturalearthdata.com) - 1:110m land, public domain.
 Icons: Font Awesome Free 7.3.1 by Fonticons, Inc. (https://fontawesome.com), licensed CC BY 4.0 - see FontAwesome-LICENSE.txt.
 Hallow VPN isn't made by or affiliated with Nord Security; NordVPN is their trademark.

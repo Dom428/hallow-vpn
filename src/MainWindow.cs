@@ -60,7 +60,7 @@ namespace HallowVPN
             if (rebuildTimer == null) { rebuildTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) }; rebuildTimer.Tick += (s, e) => { rebuildTimer.Stop(); if (!Typing()) BuildPage(); else UpdateMeter(); }; }
             rebuildTimer.Stop(); rebuildTimer.Start();
         }
-        bool Typing() { var f = System.Windows.Input.Keyboard.FocusedElement as DependencyObject; return (f is TextBox || f is PasswordBox) && IsKeyboardFocusWithin && (page == "split" || page == "account" || page == "gaming" || page == "servers" || page == "setup" || page == "auto" || page == "protection"); }
+        bool Typing() { var f = System.Windows.Input.Keyboard.FocusedElement as DependencyObject; return (f is TextBox || f is PasswordBox) && IsKeyboardFocusWithin && (page == "connect" || page == "split" || page == "account" || page == "gaming" || page == "servers" || page == "setup" || page == "auto" || page == "protection"); }
 
         // 1.4 (the Hallow Hub look): a top bar with the main pages as text tabs, the rest in the "..." menu, Settings behind the gear;
         // the open page; a slim status line. Every page is still one click (or two) away and keeps its name for the pipe / Hub.
@@ -219,7 +219,7 @@ namespace HallowVPN
             }
         }
         TextBlock clock;
-        public void TickClock() { if (clock != null && c.Since != null) clock.Text = Fmt.Span(c.Now() - c.Since.Value); }
+        public void TickClock() { if (c.Since == null) return; var t = Fmt.Span(c.Now() - c.Since.Value); if (clock != null) clock.Text = t; if (clock2 != null) clock2.Text = t; }
 
         // ---- page building blocks
         static ScrollViewer Scroll(UIElement child)
@@ -291,114 +291,7 @@ namespace HallowVPN
         Button Go(string page, string label) { return Ui.Btn(label, () => Show(page)); }
         static WrapPanel Wrap(params UIElement[] items) { var w = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; foreach (var i in items) w.Children.Add(i); return w; }
 
-        // ================= Connection
-        FrameworkElement ConnectPage()
-        {
-            var sp = PageBody("Connection", "Hallow VPN sends your traffic through a secure tunnel - Windows' own VPN client, or the fast tunnel. No other VPN app needed.");
-            if (!c.HasAccount) { sp.Children.Add(Ui.Note("Add your VPN account's service credentials first - the Account page says where to find them.", "Amber", "AmberBg")); sp.Children.Add(Wrap(Go("account", "Open Account"))); }
-            if (c.CaChecked && !c.CaInstalled) { sp.Children.Add(Ui.Note("Windows doesn't trust the VPN servers yet: the VPN certificate isn't installed. Without it, connecting fails with error 13801. Install it on the Account page (Windows asks for permission).", "Amber", "AmberBg")); }
-            if (c.Home.Current != null) sp.Children.Add(Ui.Note("Home mode is on: your traffic goes through " + c.Home.Current.Name + " (private network). Stop it on the Home page to use Hallow VPN.", "Lilac", "LilacBg"));
-            if (!c.S.SetupDone && c.Phase != Phase.On) { sp.Children.Add(Ui.Note("First time? The setup walks you through it: your service credentials, the VPN certificate, then a test connection.", "Lilac", "LilacBg")); sp.Children.Add(Wrap(Go("setup", "Open the setup"))); sp.Children.Add(new Border { Height = 10 }); }
-            // Nord's IKEv2 login (EAP) only works with a login Windows saved itself - one sign-in through Windows' own dialog (1.2.5)
-            bool winLogin = c.HasAccount && c.ProtoFor(false) != Controller.ProtoWg && c.WindowsLogin();
-            if (c.HasAccount && c.Phase == Phase.Off && c.ProtoFor(false) != Controller.ProtoWg && !winLogin)
-            {
-                sp.Children.Add(Ui.Note("One-time step: Windows has to remember your VPN login itself (the VPN's sign-in type only works that way). Click below - a Windows box opens in front of this window. Paste the same service username and password into it, keep \"Save\" ticked and click Connect. After that Hallow VPN connects, reconnects and auto-connects by itself. Windows keeps it encrypted for your Windows user.", "Amber", "AmberBg"));
-                var sign = Ui.Btn("Sign in through Windows (opens a Windows box)", () => { Say("Getting the \"Hallow VPN\" connection ready…"); c.RepairAsync("profile", e => { if (e != null) { Say(e); return; } Say(Ras.WindowsSignIn(WindowsVpn.Phonebook, () => Dispatcher.BeginInvoke(new Action(() => c.Poke()))) ?? "Windows' sign-in box is open in front of this window (if you don't see it, check the taskbar): paste the service username and password, tick Save (Me only), click Connect."); }); });
-                sp.Children.Add(Wrap(sign)); sp.Children.Add(new Border { Height = 10 });
-            }
-            else if (winLogin && c.Phase == Phase.Off) sp.Children.Add(Ui.Muted("Windows has your VPN login saved - Hallow VPN uses it to connect.", 12, 6));   // 1.2.6
-            if (c.Ipv6 && !c.KillSwitchOn && c.S.SplitMode != Split.Only) sp.Children.Add(Ui.Note("This PC has IPv6 internet. The compatible tunnel carries IPv4 only, so IPv6 traffic can go around the VPN. The kill switch blocks public IPv6 (Kill switch page).", "Amber", "AmberBg"));
-
-            // the status card
-            var card = new Grid(); card.ColumnDefinitions.Add(new ColumnDefinition()); card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var left = new StackPanel();
-            string word, sub, color;
-            switch (c.Phase)
-            {
-                case Phase.On: word = "Connected"; color = "Green"; sub = c.Current != null ? (c.Current.Name + (c.Current.City != null ? " · " + c.Current.City : "")) : "Hallow VPN"; break;
-                case Phase.Connecting: word = "Connecting…"; color = "Amber"; sub = c.CurrentTarget == null ? "" : TargetLabel(c.CurrentTarget) + " - picking a server, then Windows dials it"; break;
-                case Phase.Disconnecting: word = "Disconnecting…"; color = "Amber"; sub = ""; break;
-                default:
-                    word = c.PausedForGame ? "Paused for your game" : "Not connected"; color = c.PausedForGame ? "Lilac" : "Muted";
-                    sub = c.PausedForGame ? (c.Game ?? "A game") + " is running - Hallow VPN reconnects 10 seconds after it closes." : "Your traffic goes out directly, as usual."; break;
-            }
-            var head = new StackPanel { Orientation = Orientation.Horizontal };
-            var dot = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = Ui.R(color), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            head.Children.Add(dot);
-            if (c.Phase == Phase.On && c.Current != null) { var ct = Ui.CountryTile(c.Current.Code, 22); ct.Margin = new Thickness(0, 0, 10, 0); head.Children.Add(ct); }
-            head.Children.Add(new TextBlock { Text = word, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = c.Phase == Phase.On ? Ui.R("Green") : Ui.R("Text"), VerticalAlignment = VerticalAlignment.Center });
-            left.Children.Add(head);
-            var subT = Ui.Muted(sub, 13, 12); subT.Margin = new Thickness(26, 2, 0, 12); left.Children.Add(subT);
-            if (c.Phase == Phase.On)
-            {
-                var g = new StackPanel { Margin = new Thickness(26, 0, 0, 0) };
-                if (c.Current != null) { var sv = KV("Server", c.Current.Short, c.Current.Country); sv.ToolTip = c.Current.Host; g.Children.Add(sv); }   // 1.4.1: the full host name in the tooltip
-                g.Children.Add(c.Proto == Controller.ProtoWg ? KV("Tunnel", "Fast", "the quickest choice; asks Windows on connect") : KV("Tunnel", "Compatible", "Windows' built-in VPN client"));
-                clock = new TextBlock { FontFamily = Ui.Mono, FontSize = 12.5, Text = c.Since == null ? "-" : Fmt.Span(c.Now() - c.Since.Value) };
-                g.Children.Add(KV("Connected for", clock));
-                g.Children.Add(KV("Public IP", c.IpLoading ? "checking…" : c.PublicIp ?? "-", (c.IpProtected == true ? "protected, " : "") + (c.IpCountry != null ? c.IpCountry + " · " : "") + "the VPN's own IP check, only while connected"));
-                if (c.Current != null && c.Current.Load >= 0) g.Children.Add(KV("Load", Ui.Row(Ui.LoadBar(c.Current.Load, 80), Pad(Ui.Num("  " + c.Current.Load + "%", 12.5)))));
-                if (c.Current != null && c.Current.Ping >= 0) g.Children.Add(KV("Ping", Fmt.Ms(c.Current.Ping), "measured by this PC before connecting"));
-                g.Children.Add(HealthRows());
-                left.Children.Add(g);
-            }
-            card.Children.Add(left);
-            // 1.4: ONE big Connect / Disconnect in the accent; the other ways to connect are quiet ghost buttons under it
-            var btns = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Width = 230, Margin = new Thickness(16, 0, 0, 0) };
-            Func<Button, Button> full = b => { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 0, 0, 4); b.Padding = new Thickness(14, 8, 14, 8); return b; };
-            Func<Button, Button> big = b => { full(b); b.Height = 46; b.FontSize = 14; b.Margin = new Thickness(0, 0, 0, 12); return b; };
-            Func<string, Action, Button> ghost = (label, click) => full(Ui.Ghost(label, click));
-            bool can = (c.HasAccount || (c.ProtoFor(false) == Controller.ProtoWg && c.NordLynxReady)) && c.Home.Current == null;
-            if (c.Phase == Phase.Off)
-            {
-                var t = Target.Parse(c.S.LastTarget);
-                var cb = big(Ui.Btn("Connect", () => Act(c.Connect(t, true)), true)); cb.Content = "Connect · " + TargetLabel(t); cb.IsEnabled = can; btns.Children.Add(cb);
-                if (t.Kind != "fastest") { var f = ghost("Fastest server", () => Act(c.Connect(new Target { Kind = "fastest" }, true))); f.IsEnabled = can; btns.Children.Add(f); }
-                var gb = ghost("Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true))); gb.IsEnabled = can && t.Kind != "gaming"; btns.Children.Add(gb);
-                var pb = ghost("Best for torrents", () => Act(c.Connect(new Target { Kind = "p2p" }, true))); pb.IsEnabled = can && t.Kind != "p2p"; btns.Children.Add(pb);
-                btns.Children.Add(ghost("Pick a server", () => Show("servers")));
-            }
-            else if (c.Phase == Phase.Connecting) btns.Children.Add(big(Ui.Btn("Cancel", () => c.Cancel())));
-            else if (c.Phase == Phase.On)
-            {
-                btns.Children.Add(big(Ui.Btn("Disconnect", () => c.Disconnect(true), true)));
-                if (c.CurrentTarget == null || c.CurrentTarget.Kind != "gaming") btns.Children.Add(ghost("Best for gaming", () => Act(c.Connect(new Target { Kind = "gaming" }, true))));
-                btns.Children.Add(ghost("Check my IP again", () => c.FetchIp()));
-            }
-            Grid.SetColumn(btns, 1); card.Children.Add(btns);
-            sp.Children.Add(Ui.Card(card, 24));
-            if (c.LastError != null) { var e = Ui.Note(c.LastError, "Red", "RedBg"); e.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(e); if (c.Phase == Phase.Off) sp.Children.Add(Wrap(Go("fix", "Fix my connection"))); }
-            if (c.Phase == Phase.On) LeakCard(sp);
-
-            // favourites
-            if (c.S.Favourites.Count > 0)
-            {
-                sp.Children.Add(Section("Favourites"));
-                var w = new WrapPanel();
-                foreach (var f in c.S.Favourites)
-                {
-                    var ff = f;
-                    var b = new Button { Style = Ui.S("Ghost"), Background = Ui.R("Panel"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 8, 14, 8), IsEnabled = can && c.Phase != Phase.Connecting && c.Phase != Phase.Disconnecting };
-                    var row = new StackPanel { Orientation = Orientation.Horizontal }; var tile = Ui.CountryTile(f.Code, 18); tile.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(tile);
-                    row.Children.Add(new TextBlock { Text = f.Name ?? f.Host, VerticalAlignment = VerticalAlignment.Center }); b.Content = row;
-                    b.Click += (s, e) => Act(c.Connect(Target.Parse("server:" + ff.Host), true));
-                    w.Children.Add(b);
-                }
-                sp.Children.Add(w);
-            }
-            // the switches that shape the connection
-            sp.Children.Add(Section("How it behaves"));
-            var chips = new WrapPanel();
-            chips.Children.Add(StatePill("Kill switch " + (c.KillSwitchOn ? "on" : c.KillSwitchPartial ? "partly installed" : "off"), c.KillSwitchOn ? "Green" : c.KillSwitchPartial ? "Amber" : "Muted", () => Show("killswitch")));
-            chips.Children.Add(StatePill(Split.Label(c.S.SplitMode), c.S.SplitMode == Split.All ? "Muted" : "Lilac", () => Show("split")));
-            var gm = c.EffGame();
-            chips.Children.Add(StatePill("When I play: " + (gm == Games.ModePause ? "pause" : gm == Games.ModeLowPing ? "low-ping server" : "nothing"), gm == Games.ModeOff ? "Muted" : "Lilac", () => Show("gaming")));
-            chips.Children.Add(StatePill("Auto-reconnect " + (c.S.AutoReconnect ? "on" : "off"), c.S.AutoReconnect ? "Green" : "Muted", () => Show("settings")));
-            if (c.Game != null) chips.Children.Add(StatePill("Playing: " + c.Game, "AccentBrush", () => Show("gaming")));
-            sp.Children.Add(chips);
-            return Scroll(sp);
-        }
+        // ================= Connection: the page itself is in Home17.cs (1.7: the map, Recents, Statistics, Details); its helpers stay here
         static FrameworkElement Pad(FrameworkElement e) { e.VerticalAlignment = VerticalAlignment.Center; return e; }
         Button StatePill(string text, string key, Action click)
         {
@@ -449,7 +342,7 @@ namespace HallowVPN
                 foreach (var co in c.Book.Countries.Where(x => countryFilter.Length == 0 || x.Name.IndexOf(countryFilter, StringComparison.OrdinalIgnoreCase) >= 0 || string.Equals(x.Code, countryFilter, StringComparison.OrdinalIgnoreCase)))
                 {
                     var id = "country:" + co.Code; var row = new StackPanel { Orientation = Orientation.Horizontal };
-                    var tile = Ui.CountryTile(co.Code, 16); tile.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(tile); row.Children.Add(new TextBlock { Text = co.Name, VerticalAlignment = VerticalAlignment.Center });
+                    var tile = Ui.RoundFlag(co.Code, 20); tile.Margin = new Thickness(0, 0, 10, 0); row.Children.Add(tile); row.Children.Add(new TextBlock { Text = co.Name, VerticalAlignment = VerticalAlignment.Center });
                     var b = new Button { Style = Ui.S("Nav"), Content = row, Tag = sel == id ? "on" : null, Padding = new Thickness(12, 5, 12, 5) };
                     b.Click += (s, e) => { sel = id; BuildPage(); }; cl.Children.Add(b);
                 }
@@ -511,7 +404,7 @@ namespace HallowVPN
             var star = new Button { Style = Ui.S("Head"), Content = Icons.Make("star", 13, fav ? Ui.R("AccentBrush") : Ui.R("Faint")), ToolTip = fav ? "Remove from favourites" : "Add to favourites", VerticalAlignment = VerticalAlignment.Center };
             star.Click += (o, e) => c.ToggleFavourite(s);
             g.Children.Add(star);
-            var tile = Ui.CountryTile(s.Code, 18); Grid.SetColumn(tile, 1); g.Children.Add(tile);
+            var tile = Ui.RoundFlag(s.Code, 26); tile.HorizontalAlignment = HorizontalAlignment.Left; Grid.SetColumn(tile, 1); g.Children.Add(tile);
             var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
             // a WrapPanel, not a horizontal StackPanel: on a narrower window the pills move to the next line instead of being cut off
             var nl = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -799,6 +692,7 @@ namespace HallowVPN
             "Home mode: Tailscale exit nodes, through your own Tailscale app.",
             "Threat protection: AdGuard DNS (independent filter, recommended), AdGuard DNS Family (family filter), Quad9 or Cloudflare for Families (malware only), or your own DNS service (custom) - DNS only, nothing installed.",
             "Kill switch: Windows Firewall rules. Updates: GitHub releases.",
-            "Icons: Font Awesome Free (licence in FontAwesome-LICENSE.txt). Country flags: flagcdn.com." };
+            "Icons: Font Awesome Free (licence in FontAwesome-LICENSE.txt). Country flags: flagcdn.com.",
+            "World map: made with Natural Earth (naturalearthdata.com) - 1:110m land, public domain, built into the app (nothing is downloaded). Your place on it is only your country, from Windows' region setting." };
     }
 }

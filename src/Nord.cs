@@ -336,6 +336,8 @@ namespace HallowVPN
             return null;
         }
         static Server Clone(Server s) { return s.Copy(); }
+        // 1.7: every server in the cache (for "Search all locations"), each host once - nothing is fetched
+        public List<Server> AllCached() { lock (gate) return cache.Lists.Values.Where(l => l.Servers != null).SelectMany(l => l.Servers).GroupBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Select(g => Clone(g.First())).ToList(); }
         public static string Friendly(Exception e)
         {
             var w = e as WebException;

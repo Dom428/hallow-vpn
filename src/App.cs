@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.6";
+        public const string Version = "1.7";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -80,6 +80,7 @@ namespace HallowVPN
         // --snap <folder>: every page off-screen, in dark and light, with made-up servers / account / Tailscale (never this PC's)
         static void SnapAll(Application app, string dir)
         {
+            Places.HomeCountry = () => "GB";   // 1.7: "you" on the map - a made-up country, never this PC's region
             foreach (var light in new[] { false, true })
             {
                 LoadTheme(app, light);
@@ -106,6 +107,13 @@ namespace HallowVPN
                 c.S.DnsFilter = hs; c.S.DnsCustom1 = c.S.DnsCustom2 = null; w.CustomTestText = null; w.CustomOpen = true; string nx;
                 w.CustomText1 = "192.168.1.2"; w.CustomErr1 = DnsAddr.Check(w.CustomText1, out nx); w.CustomText2 = "1.1.1.1:53"; w.CustomErr2 = DnsAddr.Check(w.CustomText2, out nx); both("protection-custom-error");
                 w.CustomOpen = false; w.CustomText1 = w.CustomText2 = w.CustomErr1 = w.CustomErr2 = null;
+                // 1.7: the Connection page - whole page, Details open (normal + narrow), a search; not connected (with an account) and connecting
+                w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-full" + sfx + ".png"), 1180, 0);
+                w.SnapDetails = true; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-details" + sfx + ".png"), 1180, 0); Snap.Save(w, Path.Combine(dir, "connect-details-narrow" + sfx + ".png"), w.MinWidth, 0); w.SnapDetails = false;
+                w.SnapSearch = "ger"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-search" + sfx + ".png"), 1180, 760); w.SnapSearch = null;
+                var c4 = new Controller(true, true); c4.SnapSetup(true); var w4 = new MainWindow(c4); c4.Disconnect(true); w4.Show("connect");
+                Snap.Save(w4, Path.Combine(dir, "connect-off" + sfx + ".png"), 1180, 760); Snap.Save(w4, Path.Combine(dir, "connect-off-narrow" + sfx + ".png"), w4.MinWidth, w4.MinHeight);
+                c4.SnapConnecting(); w4.Show("connect"); Snap.Save(w4, Path.Combine(dir, "connect-connecting" + sfx + ".png"), 1180, 760);
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);
@@ -154,7 +162,7 @@ namespace HallowVPN
         // admin things (read-only checks) and home
         public int KillSwitchRules; public bool? FirewallOn; public bool CaInstalled; public bool CaChecked;
         public TsState Home = new TsState(); public bool HomeInstalled, HomeChecked;
-        public bool HasAccount { get { return Account.Exists || snapAccount; } }
+        public bool HasAccount { get { return (!SnapMode && Account.Exists) || snapAccount; } }   // 1.7: --snap never looks at this PC's account
         bool snapAccount; Credentials snapCreds;
         public event Action Changed;
         DispatcherTimer tick; FileSystemWatcher accentWatch; bool? lastLight;
@@ -207,7 +215,7 @@ namespace HallowVPN
             if (!trayOnly && !VpnSettings.Headless) ShowMain(S.SetupDone ? null : "setup");
         }
         void Log(string s) { lock (log) { log.Add(DateTime.Now.ToString("HH:mm:ss") + " " + s); if (log.Count > 100) log.RemoveAt(0); } }
-        void Fire() { WriteStatus(); var h = Changed; if (h != null) h(); }
+        void Fire() { WriteStatus(); TrayState17(); var h = Changed; if (h != null) h(); }
         public bool KillSwitchOn { get { return KillSwitchRules >= KillSwitch.Rules().Count || OldKillSwitchRules >= KillSwitch.Legacy().Count; } }
         public bool KillSwitchPartial { get { return (KillSwitchRules > 0 || OldKillSwitchRules > 0) && !KillSwitchOn; } }
         public bool KillSwitchOld { get { return OldKillSwitchRules > 0 && KillSwitchRules < KillSwitch.Rules().Count; } }   // 1.0's rules: "Upgrade kill switch"
@@ -239,7 +247,7 @@ namespace HallowVPN
             if (remember) { S.LastTarget = t.ToString(); S.Save(); }
             if (!automatic) { PausedForGame = false; SwitchedForGame = false; resumeAt = null; }
             wanted = true; cancel = false; retryAt = null; LastError = null; DnsPending = false;   // 1.3
-            Phase = Phase.Connecting; CurrentTarget = t; connectingProto = proto; Log("connect " + t + " over " + proto + (automatic ? " (automatic)" : remember ? "" : " (keeps the remembered target)"));
+            Phase = Phase.Connecting; CurrentTarget = t; connectingProto = proto; connectingAuto = automatic; Log("connect " + t + " over " + proto + (automatic ? " (automatic)" : remember ? "" : " (keeps the remembered target)"));
             Fire();
             Action work = () =>
             {
@@ -286,7 +294,7 @@ namespace HallowVPN
             {
                 Phase = Phase.On; Current = srv; Since = Now(); retries = 0; LastError = null; Proto = connectingProto;
                 HSent = -1; LivePing = -1; lastPing = DateTime.MinValue; LeakState = null; LeakAt = null; RealIp = null; RealIpError = null;
-                Log("connected: " + srv.Short); FetchIp();
+                Log("connected: " + srv.Short); FetchIp(); Connected17(srv);   // 1.7: Recents, Statistics
                 if (!SnapMode) { S.SetupDone = true; S.LastServer = srv.Host; S.LastDialCode = 0; S.Save(); }
                 if (SetupTest == "running") SetupTest = "pass";
             }
@@ -386,6 +394,7 @@ namespace HallowVPN
             if (ticks % 5 == 0 && !VpnSettings.Headless) { bool light = Mode.Resolve(S.Look, Accent.ReadMode(), Mode.Sys); if (lastLight != null && lastLight != light) ApplyAccent(); lastLight = light; }
             if (ticks % 60 == 0) WriteStatus();
             if (main != null && Phase == Phase.On) main.TickClock();
+            Tick17();   // 1.7: Statistics
         }
         void Check(bool game)
         {
@@ -427,11 +436,11 @@ namespace HallowVPN
                 if (eff == Games.ModePause && (Phase == Phase.On || Phase == Phase.Connecting))
                 {
                     PausedForGame = true; resumeTarget = CurrentTarget ?? Target.Parse(S.LastTarget); resumeAt = null; retryAt = null;
-                    wanted = true; Disconnect(false);
+                    wanted = true; UsageGame17(true); Disconnect(false);
                 }
                 else if (eff == Games.ModeLowPing && Phase == Phase.On && (CurrentTarget == null || CurrentTarget.Kind != "gaming"))
                 {
-                    SwitchedForGame = true; resumeTarget = CurrentTarget ?? Target.Parse(S.LastTarget); resumeAt = null;
+                    SwitchedForGame = true; resumeTarget = CurrentTarget ?? Target.Parse(S.LastTarget); resumeAt = null; UsageGame17(false);
                     Connect(new Target { Kind = "gaming" }, false);
                 }
             }
@@ -836,7 +845,7 @@ namespace HallowVPN
                 S.SplitMode = Split.All; var e = Connect(Target.Parse("country:NL"), false); S.SplitMode = Split.Only;
                 Since = DateTime.Now.AddMinutes(-47).AddSeconds(-12);
                 ((FakeVpn)Vpn).UpAt = Since.Value; ((FakeVpn)Vpn).Sent = 182452224; ((FakeVpn)Vpn).Received = 1932735283;
-                PollHealthNow(); LivePing = 23;
+                PollHealthNow(); LivePing = 23; Snap17();
             }
             else { S.LastDialCode = 13801; S.LastDialWhen = "21 Nov 20:14"; CheckAdminThings(); }
         }

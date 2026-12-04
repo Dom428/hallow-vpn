@@ -185,6 +185,7 @@ namespace HallowVPN
         }
         void UpdateHealth()
         {
+            UpdateHealth17();   // 1.7: the hero's live ping and the session's data
             if (hTraffic == null) return;
             hTraffic.Text = c.HSent < 0 ? "-" : "↑ " + Diagnosis.Bytes(c.HSent) + "   ↓ " + Diagnosis.Bytes(c.HRecv);
             hPing.Text = c.LivePing < 0 ? "-" : c.LivePing + " ms";

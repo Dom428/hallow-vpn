@@ -14,6 +14,9 @@ $refs = "$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\Win
 $common = @('/nologo', '/optimize+', "/win32icon:$src\hallow.ico", "/resource:$src\Theme.xaml,HallowVPN.Theme.xaml") + ($refs | ForEach-Object { "/reference:$_" })
 # country flags (flagcdn.com, 40 px wide PNGs) -> HallowVPN.Flags.<code>.png
 $common += Get-ChildItem (Join-Path $src 'flags') -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object { "/resource:$($_.FullName),HallowVPN.Flags.$($_.BaseName.ToLowerInvariant()).png" }
+# 1.7: the world map's land dots (tools\make-land.ps1, made with Natural Earth) -> HallowVPN.Land.txt; without it the map draws a lat / long grid
+$land = Join-Path $src 'map\land.txt'
+if (Test-Path $land) { $common += "/resource:$land,HallowVPN.Land.txt" }
 $files = Get-ChildItem $src -Filter *.cs | ForEach-Object FullName
 & "$fw\csc.exe" @($common + @('/target:winexe', "/out:$out") + $files)
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
