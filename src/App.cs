@@ -1,4 +1,4 @@
-﻿// Hallow VPN - a game-aware VPN client for your EXISTING NordVPN subscription, on Windows' own IKEv2 VPN client: no drivers, nothing
+// Hallow VPN - a game-aware VPN client for your EXISTING NordVPN subscription, on Windows' own IKEv2 VPN client: no drivers, nothing
 // else to download, no admin for everyday use. Servers come from Nord's public server API (cached, refreshed at most every 3 hours),
 // pings are measured by this PC, the connection is a per-user Windows VPN profile dialled with your Nord SERVICE credentials
 // (DPAPI-encrypted, never logged, never on a command line). Game-aware (pause or switch to a low-ping server while you play),
@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.7.1.0")]
-[assembly: AssemblyFileVersion("1.7.1.0")]
+[assembly: AssemblyVersion("1.7.2.0")]
+[assembly: AssemblyFileVersion("1.7.2.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.7.1";
+        public const string Version = "1.7.2";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]

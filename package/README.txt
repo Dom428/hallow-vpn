@@ -49,6 +49,9 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.7.2
+- Fixed: the server ping could leave a failed connection attempt behind that turned into a crash report (a slow server, after the 1.2-second wait).
+
 WHAT'S NEW IN 1.7.1 - THE CONNECTION PAGE USES THE WHOLE WINDOW
 - The map fills the window's width and keeps its shape (the whole world, centred); a bigger window
   gets a bigger map, maximized nothing is left empty.

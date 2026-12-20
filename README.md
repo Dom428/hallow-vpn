@@ -9,6 +9,10 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## What's new in 1.7.2
+
+- **Fixed: crash reports from the server ping.** A TCP connect that outlived the 1.2 s wait failed after its client was disposed, and nobody read that failure, so the finalizer turned it into an "unobserved task" crash report. The ping now always picks the failure up; a test checks it.
+
 ## New in 1.7.1: the Connection page uses the whole window
 
 - **The map fills the width** and keeps its shape - the whole world, never cropped, centred. A bigger window gets a bigger map;

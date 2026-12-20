@@ -1,4 +1,4 @@
-﻿// Hallow VPN - NordVPN's PUBLIC server API (no key, no account): IKEv2 server recommendations (all, or per country), the country
+// Hallow VPN - NordVPN's PUBLIC server API (no key, no account): IKEv2 server recommendations (all, or per country), the country
 // list and, only while connected, Nord's IP check. Lists are cached in %APPDATA%\HallowVPN\servers.json and refreshed at most every
 // 3 hours (a manual Refresh at most every 5 minutes). Pings are measured here, by this PC: ICMP echo to the server's address, or the
 // time a TCP connection to port 443 takes when ICMP gets no answer.
@@ -198,6 +198,8 @@ namespace HallowVPN
     public interface IPinger { int Ping(Server s); }
     public class RealPinger : IPinger
     {
+        // 1.7.2: a task nobody waits for any more still has its failure read, so it never reaches TaskScheduler.UnobservedTaskException
+        public static System.Threading.Tasks.Task Observe(System.Threading.Tasks.Task t) { t.ContinueWith(x => { var e = x.Exception; }, System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted | System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously); return t; }
         public int Ping(Server s)
         {
             IPAddress ip;
@@ -208,7 +210,7 @@ namespace HallowVPN
                 using (var c = new TcpClient(AddressFamily.InterNetwork))
                 {
                     var sw = System.Diagnostics.Stopwatch.StartNew();
-                    var t = c.ConnectAsync(ip, 443);
+                    var t = Observe(c.ConnectAsync(ip, 443));   // 1.7.2: a connect that outlives the 1.2 s wait fails after the client is gone - picked up here, not left for the finalizer (the crash reports)
                     if (t.Wait(1200) && c.Connected) return (int)Math.Max(1, sw.ElapsedMilliseconds);
                 }
             }

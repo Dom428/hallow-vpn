@@ -1,4 +1,4 @@
-﻿// Hallow VPN unit tests. Everything that would change this PC is FAKED: Nord's API answers come from fixtures (one is a real answer
+// Hallow VPN unit tests. Everything that would change this PC is FAKED: Nord's API answers come from fixtures (one is a real answer
 // saved once, read-only), the VPN layer, the firewall, Tailscale and the games are fakes. The only real calls are READ-ONLY:
 // RasEnumConnections (this user's active connections), RasDial against an EMPTY phonebook file in the test folder (it can't find
 // the entry - this checks Windows accepts the structure; nothing is dialled), reading the firewall rule list, reading the certificate
@@ -37,7 +37,7 @@ namespace HallowVPN.Tests
             // 1.2.6: the whole run stops itself after 5 minutes (the ship script kills it then too)
             new Thread(() => { Thread.Sleep(TimeSpan.FromMinutes(5)); Console.WriteLine("FAIL the tests took longer than 5 minutes - stopped"); Console.WriteLine(pass + " passed, " + (fail + 1) + " failed"); Environment.Exit(99); }) { IsBackground = true }.Start();
             var appExe = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(typeof(Run).Assembly.Location)), "HallowVPN.exe");
-            try { Parsing(); Targets(); Picking(); Cache(); SplitTests(); Scripts(); AccountTests(); KillSwitchTests(); CaTests(); GameTests(); TailscaleTests(); ModeTests(); Misc(); V11.All(Ok, Dir, Fx); V12.All(Ok, Dir, Fx); RealReadOnly(); PipeAndApp(); V126.All(Ok, Dir, appExe); V13.All(Ok, Fx); V15.All(Ok, Dir, Fx); V16.All(Ok, Dir, Fx); V17.All(Ok, Dir, Fx); V171.All(Ok, Dir, Fx); }
+            try { Parsing(); Targets(); Picking(); Cache(); SplitTests(); Scripts(); AccountTests(); KillSwitchTests(); CaTests(); GameTests(); TailscaleTests(); ModeTests(); Misc(); V11.All(Ok, Dir, Fx); V12.All(Ok, Dir, Fx); RealReadOnly(); PipeAndApp(); V126.All(Ok, Dir, appExe); V13.All(Ok, Fx); V15.All(Ok, Dir, Fx); V16.All(Ok, Dir, Fx); V17.All(Ok, Dir, Fx); V171.All(Ok, Dir, Fx); V172.All(Ok); }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             try { if (Directory.Exists(Dir)) Directory.Delete(Dir, true); } catch { }
             Ok(Updater.Ver(new Version(1, 4)) == "1.4" && Updater.Ver(new Version(1, 4, 1)) == "1.4.1" && Updater.Ver(new Version(1, 4, 0)) == "1.4", "1.4.2: update prompts show the full version number (1.4 -> 1.4, 1.4.1 -> 1.4.1, 1.4.0 -> 1.4)");
