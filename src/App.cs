@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.7.2.0")]
-[assembly: AssemblyFileVersion("1.7.2.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.7.2";
+        public const string Version = "1.8";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -119,6 +119,12 @@ namespace HallowVPN
                 w.SnapPick = "SE"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-picked" + sfx + ".png"), 1280, 800); Snap.Save(w, Path.Combine(dir, "connect-picked-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); w.SnapPick = null;
                 Snap.Save(w4, Path.Combine(dir, "connect-off-1100" + sfx + ".png"), 1100, 700);
                 c4.SnapConnecting(); w4.Show("connect"); Snap.Save(w4, Path.Combine(dir, "connect-connecting" + sfx + ".png"), 1180, 760); Snap.Save(w4, Path.Combine(dir, "connect-connecting-1920" + sfx + ".png"), 1920, 1032);
+                // 1.8: a made-up mobile-broadband adapter - online with the kill switch on (Kill switch page normal + narrow, Fix my
+                // connection), then present but not in use
+                c.SnapCellular(true, true); w.Show("killswitch"); Snap.Save(w, Path.Combine(dir, "killswitch-cellular" + sfx + ".png"), 1180, 0); Snap.Save(w, Path.Combine(dir, "killswitch-cellular-narrow" + sfx + ".png"), w.MinWidth, 0);
+                c.RunDiagnosis(null); w.Show("fix"); Snap.Save(w, Path.Combine(dir, "fix-cellular" + sfx + ".png"), 1180, 0);
+                c.SnapCellular(true, false); w.Show("killswitch"); Snap.Save(w, Path.Combine(dir, "killswitch-cellular-idle" + sfx + ".png"), 1180, 760);
+                c.SnapCellular(false, false); c.RunDiagnosis(null);
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
                 var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);
@@ -468,8 +474,8 @@ namespace HallowVPN
                 try { wg = Wg.Installed(); } catch { }
                 try { on = Fw.FirewallOn(); } catch { }
                 try { ca = Ca.Installed(); } catch { }
-                bool v6 = false; try { v6 = NetCheck.HasGlobalIpv6(Net.Interfaces()); } catch { }
-                Action fin = () => { KillSwitchRules = rules; OldKillSwitchRules = old; FirewallOn = on; CaInstalled = ca; CaChecked = true; Ipv6 = v6; WgInstalled = wg; Fire(); };
+                bool v6 = false; var cell = new Cellular.Report(); try { var ifs = Net.Interfaces(); v6 = NetCheck.HasGlobalIpv6(ifs); cell = Cellular.Read(ifs); } catch { }
+                Action fin = () => { KillSwitchRules = rules; OldKillSwitchRules = old; FirewallOn = on; CaInstalled = ca; CaChecked = true; Ipv6 = v6; CellularNow = cell; WgInstalled = wg; Fire(); };
                 if (SnapMode) fin(); else ui.BeginInvoke(fin);
             };
             if (SnapMode) work(); else new Thread(() => work()) { IsBackground = true, Name = "checks" }.Start();

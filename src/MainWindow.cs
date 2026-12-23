@@ -524,6 +524,7 @@ namespace HallowVPN
                 c.KillSwitchPartial ? c.KillSwitchRules + " of " + KillSwitch.Rules().Count + " rules are there. Install it again to put them all back, or remove it." :
                 "Your traffic goes out directly whenever the VPN isn't connected.", 12.5, 10));
             if (c.FirewallOn == false) card.Children.Add(Ui.Note("Windows Firewall is off for at least one network type, so the kill switch can't work there. Turn it on in Windows Security.", "Red", "RedBg"));
+            var cell = Cellular.KillSwitchNote(c.CellularNow, c.KillSwitchOn || c.KillSwitchPartial); if (cell != null) card.Children.Add(Ui.Note(cell.Text, cell.Fg, cell.Bg));   // 1.8
             if (c.KillSwitchOld) { card.Children.Add(Ui.Note("This is the kill switch from Hallow VPN 1.0. The 1.2 version is tighter: DNS only to the VPN's own DNS servers, all public IPv6 blocked, and the fast tunnel allowed. Upgrading swaps the rules in one go - Windows asks once (UAC).", "Amber", "AmberBg")); card.Children.Add(Wrap(Ui.Btn("Upgrade kill switch (asks Windows)", () => { Say("Windows will ask for permission..."); c.KillSwitchAsync(true, err => Say(err ?? "The kill switch is upgraded.")); }, true))); card.Children.Add(new Border { Height = 8 }); }
             var row = new WrapPanel();
             var inst = Ui.Btn(c.KillSwitchOn ? "Install again (asks Windows)" : "Install kill switch (asks Windows)", () =>

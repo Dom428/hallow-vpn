@@ -112,7 +112,7 @@ namespace HallowVPN
             "Your home network, private-network addresses and link-local addresses stay reachable, and so does the fast tunnel itself (its address 10.5.0.2 is left out).",
             "Only TCP, UDP and ICMP are blocked; rarer IP protocols are not (the compatible tunnel needs ESP, and one rule per protocol would be hundreds of rules).",
             "Windows Firewall has no rule order: a block always wins over an allow, so this is done by blocking everything else - no app's own \"allow\" rule can punch through it.",
-            "Covered: Wi-Fi and wired. A mobile-broadband (cellular) adapter is a separate type in Windows - not covered or tested.",
+            "Covered: Wi-Fi and wired. A mobile-broadband (cellular) adapter is a separate type in Windows - not covered or tested. If this PC has one, this page says so (and \"Fix my connection\" does while it's in use).",
             "It only works while Windows Firewall is on.",
             "While it's installed, no VPN = no internet - also for games. So \"disconnect while gaming\" switches to a low-ping server instead, and Home mode needs it removed first." };
 

@@ -18,6 +18,7 @@ namespace HallowVPN
     public class NetIf
     {
         public string Name, Description; public int Index; public bool Up, Vpn, Wireless, Wired, Tunnel;
+        public bool Cellular;                            // 1.8: a mobile-broadband (WWAN) adapter
         public int Metric = -1;                          // IPv4 interface metric (-1 = unknown)
         public List<IPAddress> Dns = new List<IPAddress>(), V4 = new List<IPAddress>(), V6Global = new List<IPAddress>();
         public bool Gateway, V6Gateway;
@@ -126,6 +127,7 @@ namespace HallowVPN
                 var i = new NetIf { Name = n.Name, Description = n.Description, Up = n.OperationalStatus == OperationalStatus.Up };
                 i.Vpn = (n.Name == VpnScript.Entry && n.NetworkInterfaceType == NetworkInterfaceType.Ppp) || n.Name == NordLynx.Tunnel;
                 i.Wireless = n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211;
+                i.Cellular = n.NetworkInterfaceType == NetworkInterfaceType.Wwanpp || n.NetworkInterfaceType == NetworkInterfaceType.Wwanpp2;
                 i.Tunnel = n.NetworkInterfaceType == NetworkInterfaceType.Tunnel || n.NetworkInterfaceType == NetworkInterfaceType.Ppp;
                 i.Wired = !i.Wireless && !i.Tunnel && (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet || n.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet) && !Virtual(n.Description);
                 try
@@ -204,9 +206,11 @@ namespace HallowVPN
             Ifs = new List<NetIf> { wifi };
         }
         public bool VpnDnsGood = true;
+        public bool CellularAdapter, CellularOnline;   // 1.8: a made-up mobile-broadband adapter
         public List<NetIf> Interfaces()
         {
             var l = Ifs.ToList();
+            if (CellularAdapter || CellularOnline) l.Add(new NetIf { Name = "Cellular", Description = "Made-up Mobile Broadband Adapter", Index = 18, Up = CellularOnline, Cellular = true, Metric = 60, Gateway = CellularOnline, V4 = { IPAddress.Parse("100.71.20.9") } });
             if (VpnUp) l.Add(new NetIf { Name = VpnScript.Entry, Index = 40, Up = true, Vpn = true, Tunnel = true, Metric = VpnDnsGood ? 1 : 50, V4 = { IPAddress.Parse("10.8.3.7") }, Dns = { IPAddress.Parse(Pbk.NordDns1), IPAddress.Parse(Pbk.NordDns2) } });
             return l;
         }

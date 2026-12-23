@@ -20,6 +20,7 @@ namespace HallowVPN
         public int LastDialCode; public string LastDialWhen; public string HomeNode; public int KillSwitchRules, KillSwitchAll; public bool? FirewallOn;
         public bool Connected;
         public string ProtocolChoice = Protocols.Auto; public bool WgInstalled, NordLynxKey, OldKillSwitch;   // 1.2
+        public string CellularNote;   // 1.8: mobile broadband online next to the kill switch (Cellular.DiagNote)
     }
 
     public static class Diagnosis
@@ -87,6 +88,7 @@ namespace HallowVPN
             if (i.KillSwitchRules > 0 && i.KillSwitchRules < i.KillSwitchAll) { if (s.Status == "ok") s.Status = "warn"; notes.Add("The kill switch is only partly installed (" + i.KillSwitchRules + " of " + i.KillSwitchAll + " rules) - install it again or remove it on the Kill switch page."); }
             else if (i.KillSwitchRules >= i.KillSwitchAll && i.KillSwitchAll > 0) notes.Add("The kill switch is on: it leaves the tunnels' ports (UDP 500 / 4500 / 51820) and DNS open, so it doesn't stop the VPN from connecting - but there's no internet until it does.");
             if (i.OldKillSwitch) { if (s.Status == "ok") s.Status = "warn"; notes.Add("The kill switch is Hallow VPN 1.0's: it blocks the fast tunnel (UDP 51820) and lets DNS go to any address. Upgrade it on the Kill switch page (Windows asks once)."); }
+            if (i.CellularNote != null) { if (s.Status == "ok") s.Status = "warn"; notes.Add(i.CellularNote); }
             if (i.FirewallOn == false && i.KillSwitchRules > 0) notes.Add("Windows Firewall is off for some network, so the kill switch can't work there.");
             if (notes.Count == 0) notes.Add("Nothing in the way.");
             s.Text = string.Join(" ", notes); r.Add(s);

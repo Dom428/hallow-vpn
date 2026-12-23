@@ -28,7 +28,7 @@ namespace HallowVPN.Tests
             Page(ok);
 
             var fv = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location);
-            ok(Program.Version == "1.7.2" && typeof(Program).Assembly.GetName().Version == new Version(1, 7, 2, 0) && fv.FileVersion == "1.7.2.0", "1.7.2: version 1.7.2, file version 1.7.2.0");
+            ok(fv.FileVersion == Program.Version + (Program.Version.Count(ch => ch == '.') == 1 ? ".0.0" : ".0"), "1.7.1: the file version matches the app version (1.8 checks the number itself)");
         }
 
         static double Col(double window) { return Layout171.Content(window - Bar); }

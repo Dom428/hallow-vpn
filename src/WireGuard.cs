@@ -1,7 +1,7 @@
 ﻿// Hallow VPN 1.2 - NordLynx (Nord's WireGuard) through the official WireGuard for Windows, as a second protocol next to IKEv2.
 //   * WireGuard for Windows: detected at %ProgramFiles%\WireGuard\wireguard.exe. If it's missing, a button downloads the official MSI
 //     from download.wireguard.com - ONLY when you click - and checks it twice before running it: its BLAKE2b-256 hash must match the
-//     list WireGuard publishes (latest.sig, fetched over HTTPS; that list's own signify signature isn't checked - .NET has no Ed25519),
+//     list WireGuard publishes (latest.sig, fetched over HTTPS; from 1.8 its signify signature - Ed25519, WireGuard's release key - is checked first),
 //     and its Authenticode signature must be valid and from "WireGuard LLC". Then msiexec runs it and Windows asks (UAC): your click.
 //   * The NordLynx key: you paste a Nord ACCESS TOKEN (Nord Account > NordVPN > Set up NordVPN manually > access token); Hallow VPN asks
 //     Nord once (GET api.nordvpn.com/v1/users/services/credentials, HTTP basic auth "token:<access token>") for nordlynx_private_key.
@@ -256,7 +256,8 @@ namespace HallowVPN
             {
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                 string sig; using (var wc = new WebClient()) { wc.Headers[HttpRequestHeader.UserAgent] = "HallowVPN/" + Program.Version; sig = wc.DownloadString(WgSetup.SigUrl); }
-                var list = WgSetup.ParseList(sig); var name = WgSetup.Pick(list, WgSetup.Arch());
+                var bad = Signify.Check(sig, Signify.WireGuardKey); if (bad != null) return bad;   // 1.8: the list's own signature first
+                var list = WgSetup.ParseList(Signify.SignedText(sig)); var name = WgSetup.Pick(list, WgSetup.Arch());
                 if (name == null) return "WireGuard's download list has no installer for this PC (" + WgSetup.Arch() + ").";
                 var dir = WgSetup.DownloadDir; Directory.CreateDirectory(dir); file = Path.Combine(dir, WgSetup.FilePrefix + name);
                 using (var wc = new WebClient()) { wc.Headers[HttpRequestHeader.UserAgent] = "HallowVPN/" + Program.Version; wc.DownloadFile(WgSetup.Base + name, file); }

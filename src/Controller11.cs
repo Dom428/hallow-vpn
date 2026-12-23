@@ -41,6 +41,7 @@ namespace HallowVPN
                 var v6 = NetCheck.HasGlobalIpv6(ifs) && Proto != ProtoWg;   // NordLynx takes ::/0 into its tunnel too (and drops it): no IPv6 around it
                 var notes = new List<string>();
                 var v = NetCheck.Verdict(prot, dns, v6, ks, split, notes);
+                var cn = Cellular.LeakNote(Cellular.Read(ifs), ks); if (cn != null) notes.Add(cn);   // 1.8
                 Action fin = () => { leakRunning = false; if (Phase != Phase.On) return; LeakState = v; LeakAt = Now(); LeakNotes = notes; LeakDns = dns; Ipv6 = v6; Log("leak check: " + v); Fire(); };
                 if (SnapMode) fin(); else ui.BeginInvoke(fin);
             };
@@ -153,7 +154,7 @@ namespace HallowVPN
                 SplitMode = SnapMode ? Split.All : S.SplitMode, Host = host, Resolve = resolve, Ping = s => Pinger.Ping(s),
                 LastDialCode = S.LastDialCode, LastDialWhen = S.LastDialWhen, HomeNode = Home.Current == null ? null : Home.Current.Name,
                 KillSwitchRules = KillSwitchOn ? KillSwitch.Rules().Count : KillSwitchRules + OldKillSwitchRules, KillSwitchAll = KillSwitch.Rules().Count, FirewallOn = FirewallOn, Connected = Phase == Phase.On,
-                ProtocolChoice = S.Protocol, WgInstalled = WgInstalled, NordLynxKey = NordLynx.Exists || SnapMode, OldKillSwitch = KillSwitchOld
+                ProtocolChoice = S.Protocol, WgInstalled = WgInstalled, NordLynxKey = NordLynx.Exists || SnapMode, OldKillSwitch = KillSwitchOld, CellularNote = Cellular.DiagNote(ReadCellular(), KillSwitchOn || KillSwitchPartial || KillSwitchOld)
             };
             return Diagnosis.Run(inp);
         }

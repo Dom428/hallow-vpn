@@ -158,7 +158,7 @@ namespace HallowVPN.Tests
             // ---- the version
             var fv = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location);
             ok(MainWindow.PoweredBy.Any(x => x.Contains("made with Natural Earth") && x.Contains("public domain")), "1.7: Settings > About credits Natural Earth for the map");
-            ok(fv.FileVersion.StartsWith("1.7."), "1.7: a 1.7.x file version (1.7.1 checks its own)");
+            ok(new Version(fv.FileVersion) >= new Version(1, 7, 0, 0), "1.7: a file version from 1.7 on (1.8 checks its own)");
         }
     }
 }

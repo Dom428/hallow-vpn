@@ -49,6 +49,14 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.8
+- Installing WireGuard (for the fast tunnel): WireGuard's list of installers must now carry
+  WireGuard's own signature (signify / Ed25519, its release key) before anything is downloaded.
+  The hash and the WireGuard LLC signature checks still follow.
+- Mobile broadband: the kill switch covers Wi-Fi and wired only. If this PC has a mobile-broadband
+  (cellular) adapter, the Kill switch page, Fix my connection and the leak test now say so, with
+  what to do while you rely on the kill switch.
+
 WHAT'S NEW IN 1.7.2
 - Fixed: the server ping could leave a failed connection attempt behind that turned into a crash report (a slow server, after the 1.2-second wait).
 

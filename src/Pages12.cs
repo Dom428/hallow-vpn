@@ -27,12 +27,12 @@ namespace HallowVPN
             {
                 var b = Ui.Btn(c.WgBusy ? "Getting WireGuard…" : "Install WireGuard (asks Windows)", () =>
                 {
-                    if (!Dialogs.Confirm(this, "Install WireGuard for Windows?", "Hallow VPN downloads the official installer from download.wireguard.com, checks that it matches the hash WireGuard publishes and that it's signed by WireGuard LLC, then runs it. Windows will ask for permission (UAC) - that click is yours. WireGuard installs its own service and adapter driver.", "Download and install", false)) return;
+                    if (!Dialogs.Confirm(this, "Install WireGuard for Windows?", "Hallow VPN downloads the official installer from download.wireguard.com, checks that it matches the hash in the list WireGuard signs with its release key and that it's signed by WireGuard LLC, then runs it. Windows will ask for permission (UAC) - that click is yours. WireGuard installs its own service and adapter driver.", "Download and install", false)) return;
                     Say("Downloading WireGuard from download.wireguard.com...");
                     c.InstallWireGuardAsync(m => Say(m), err => Say(err ?? "WireGuard for Windows is installed."));
                 }, true);
                 b.IsEnabled = !c.WgBusy; b.HorizontalAlignment = HorizontalAlignment.Left;
-                sp.Children.Add(Step("fail", "1  WireGuard for Windows", "Not installed. The fast tunnel uses the official WireGuard app's tunnel service (Hallow VPN installs no driver itself). Only when you click: Hallow VPN downloads its installer, checks it twice (WireGuard's published hash and the WireGuard LLC signature) and runs it.", b));
+                sp.Children.Add(Step("fail", "1  WireGuard for Windows", "Not installed. The fast tunnel uses the official WireGuard app's tunnel service (Hallow VPN installs no driver itself). Only when you click: Hallow VPN downloads its installer, checks it twice (the hash in WireGuard's signed list and the WireGuard LLC signature) and runs it.", b));
             }
             // 2 - the access token -> the NordLynx key
             if (NordLynx.Exists || (Snap.On && c.WgInstalled))

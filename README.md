@@ -9,7 +9,23 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
-## What's new in 1.7.2
+## What's new in 1.8
+
+- **WireGuard's download list is checked with WireGuard's own signature.** Before *Install WireGuard* downloads anything, the list
+  of installers and their hashes (`latest.sig`) must carry a valid **signify (Ed25519) signature by WireGuard's release key** - the
+  same key WireGuard for Windows' own updater trusts. A missing, broken or other-key signature, or a list changed on the way, and
+  nothing is downloaded (the message says why). The hash Hallow VPN then checks the installer against comes only from the signed
+  part. The BLAKE2b hash and the WireGuard LLC Authenticode check still follow. .NET Framework has no Ed25519, so Hallow VPN carries
+  a small one (verification only, RFC 8032), tested with the RFC's vectors and a real `latest.sig`.
+- **Mobile broadband and the kill switch, said plainly.** The kill switch covers Wi-Fi and wired connections; a mobile-broadband
+  (cellular) adapter is a separate type in Windows and isn't covered. Hallow VPN now notices one (read-only, the adapter list the
+  leak test already reads) and says so: on the **Kill switch** page (a quiet note when it's off, an amber warning with what to do
+  when you're online through it), in **Fix my connection** (while the kill switch is on), and in the **leak test**. Only the
+  adapter's name as Windows shows it - nothing about the SIM or operator, and nothing in status.json or the pipe.
+
+![Kill switch with mobile broadband online (made-up data)](docs/killswitch-cellular.png)
+
+## New in 1.7.2: a crash report fix
 
 - **Fixed: crash reports from the server ping.** A TCP connect that outlived the 1.2 s wait failed after its client was disposed, and nobody read that failure, so the finalizer turned it into an "unobserved task" crash report. The ping now always picks the failure up; a test checks it.
 
@@ -144,7 +160,7 @@ connected). The kill switch is unchanged and the leak test still checks that eve
   *Automatic* (NordLynx when it's set up, else IKEv2), *NordLynx* or *IKEv2* - on the new NordLynx page.
   - **WireGuard for Windows** is detected (`%ProgramFiles%\WireGuard\wireguard.exe`). If it's missing, *Install WireGuard* downloads
     the official MSI from `download.wireguard.com` **only when you click**, checks that its **BLAKE2b-256 hash** matches the list
-    WireGuard publishes (`latest.sig`) and that its **Authenticode signature is valid and from WireGuard LLC**, then runs it - Windows
+    WireGuard publishes (`latest.sig`; from 1.8 the list's own signify signature first) and that its **Authenticode signature is valid and from WireGuard LLC**, then runs it - Windows
     asks (UAC), your click.
   - **Your NordLynx key**: paste a Nord **access token** (Nord Account > NordVPN > Set up NordVPN manually > Generate new token);
     Hallow VPN asks Nord once (`GET api.nordvpn.com/v1/users/services/credentials`, basic auth `token:<access token>`) for
@@ -274,7 +290,7 @@ connected). The kill switch is unchanged and the leak test still checks that eve
   changing the rules - and a UAC prompt - on every server change. Rarer IP protocols (not TCP / UDP / ICMP) aren't blocked (IKEv2
   needs ESP; one rule per protocol would be hundreds). If your network's DNS server is a **public** address (not your router),
   IKEv2 can't look up its server while the kill switch is on - NordLynx connects by address, or set that network's DNS to automatic.
-  Mobile-broadband (cellular) adapters aren't covered or tested. It works only while Windows Firewall is on. While it's installed,
+  Mobile-broadband (cellular) adapters aren't covered or tested (from 1.8 Hallow VPN says so when this PC has one). It works only while Windows Firewall is on. While it's installed,
   **no VPN = no internet** - so "disconnect while gaming" becomes "low-ping server", and Home mode needs it removed first.
 - **NordLynx asks Windows (UAC) on every connect and disconnect** - WireGuard's tunnels are Windows services, and Hallow apps don't
   install a service of their own. So while a game runs Hallow VPN never starts, switches or pauses NordLynx (it waits), game modes
@@ -283,7 +299,7 @@ connected). The kill switch is unchanged and the leak test still checks that eve
   change that only covers WireGuard's own window, so Hallow VPN only explains it. If Windows' prompt is approved with **another**
   account, the key (DPAPI, your account) can't be read: NordLynx needs your own account to be an administrator.
 - **NordLynx** always tunnels everything (split tunnel "Only these" is IKEv2's). The WireGuard installer's hash list is fetched
-  over HTTPS; its own signify signature isn't checked (.NET has no Ed25519) - the Authenticode check is the strong one.
+  over HTTPS and, from 1.8, must carry WireGuard's signify signature (Ed25519, its release key); the Authenticode check follows.
 - **DNS**: Windows may still send a lookup to another network's DNS (your router) as a fallback if Nord's DNS is slow - that's
   Windows' smart multi-homed name resolution, and turning it off is a Group Policy that needs admin, so Hallow VPN doesn't. The
   leak test says so when it applies. The phonebook keys take effect on the next connect.
@@ -337,7 +353,9 @@ views, Recents, Statistics (days, the week, pruning, data differences), Search, 
 (inside the window, nothing overlapping, the map's 2.5 : 1 shape, side by side from 1040 px of content, the status on screen at
 960 x 600), the map's hit-testing (nearest dot within a fingertip's radius, the sea, close dots, zoomed views, the connected server)
 and the real page in a snap-mode controller: picks follow between the map and the list, a double-click in either connects (the
-fake VPN layer), and nothing connects while busy. The test run stops itself after 5 minutes.
+fake VPN layer), and nothing connects while busy. 1.8 adds Ed25519 (RFC 8032's vectors), the signify check of the saved `latest.sig`
+and changed copies of it, and mobile broadband on made-up adapters (the notes, Fix my connection, the leak test and the Kill switch
+page in a snap-mode controller). The test run stops itself after 5 minutes.
 
 `tools\make-land.ps1 -GeoJson <ne_110m_land.geojson>` rebuilds `src\map\land.txt` (the map's land dots) from Natural Earth's file;
 `build.ps1` embeds it when it's there (without it the map draws a plain latitude / longitude grid).
