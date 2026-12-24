@@ -261,7 +261,7 @@ namespace HallowVPN
         }
         ToggleButton Chip(string label, bool on, Action click)
         {
-            var t = new ToggleButton { Content = label, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 6), IsChecked = on };
+            var t = new SwitchToggle { Content = label, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 6), IsChecked = on };
             t.Click += (s, e) => click(); return t;
         }
         // a choice card: a chip-like button with a title and a muted line

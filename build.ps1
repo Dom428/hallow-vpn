@@ -8,7 +8,7 @@ $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $wpf = "$fw\WPF"
 $src = Join-Path $PSScriptRoot 'src'
 $out = Join-Path $PSScriptRoot 'HallowVPN.exe'
-$refs = "$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\WindowsBase.dll", "$fw\System.Xaml.dll",
+$refs = "$wpf\PresentationFramework.dll", "$wpf\PresentationCore.dll", "$wpf\WindowsBase.dll", "$wpf\UIAutomationProvider.dll", "$wpf\UIAutomationTypes.dll", "$fw\System.Xaml.dll",
     "$fw\System.Windows.Forms.dll", "$fw\System.Drawing.dll", "$fw\System.Runtime.Serialization.dll", "$fw\System.Core.dll",
     "$fw\System.IO.Compression.dll", "$fw\System.IO.Compression.FileSystem.dll", "$fw\System.Web.Extensions.dll", "$fw\System.Xml.dll", "$fw\System.Security.dll", "$fw\System.ServiceProcess.dll", "$fw\System.Numerics.dll"
 $common = @('/nologo', '/optimize+', "/win32icon:$src\hallow.ico", "/resource:$src\Theme.xaml,HallowVPN.Theme.xaml") + ($refs | ForEach-Object { "/reference:$_" })
@@ -17,6 +17,9 @@ $common += Get-ChildItem (Join-Path $src 'flags') -Filter *.png -ErrorAction Sil
 # 1.7: the world map's land dots (tools\make-land.ps1, made with Natural Earth) -> HallowVPN.Land.txt; without it the map draws a lat / long grid
 $land = Join-Path $src 'map\land.txt'
 if (Test-Path $land) { $common += "/resource:$land,HallowVPN.Land.txt" }
+# 1.9: the country shapes (tools\make-world.ps1, made with Natural Earth) -> HallowVPN.World.txt; without it the map draws the land dots
+$world = Join-Path $src 'map\world.txt'
+if (Test-Path $world) { $common += "/resource:$world,HallowVPN.World.txt" }
 $files = Get-ChildItem $src -Filter *.cs | ForEach-Object FullName
 & "$fw\csc.exe" @($common + @('/target:winexe', "/out:$out") + $files)
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }

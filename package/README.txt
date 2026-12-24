@@ -49,6 +49,11 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.9 - A REAL WORLD MAP
+- The Connection page draws every country as a solid shape with a thin border instead of dots. The server's country is lit
+  green, yours is a shade lighter, and the one you pick is tinted.
+- Switches, tabs and option buttons work for screen readers and other accessibility tools.
+
 WHAT'S NEW IN 1.8
 - Installing WireGuard (for the fast tunnel): WireGuard's list of installers must now carry
   WireGuard's own signature (signify / Ed25519, its release key) before anything is downloaded.
@@ -172,6 +177,6 @@ WHAT'S NEW IN 1.0
   (Tailscale) and the family link.
 
 CREDITS
-World map: made with Natural Earth (https://www.naturalearthdata.com) - 1:110m land, public domain.
+World map: made with Natural Earth (https://www.naturalearthdata.com) - 1:50m countries and 1:110m land, public domain.
 Icons: Font Awesome Free 7.3.1 by Fonticons, Inc. (https://fontawesome.com), licensed CC BY 4.0 - see FontAwesome-LICENSE.txt.
 Hallow VPN isn't made by or affiliated with Nord Security; NordVPN is their trademark.

@@ -9,6 +9,14 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## What's new in 1.9
+
+- **A real world map.** The Connection page draws every country as a solid shape with a thin border, instead of a grid of dots. The
+  server's country is lit green, yours a shade lighter, and the one you pick in the accent colour. Close up, countries keep their
+  shape. The outlines come from **Natural Earth** (1:50m countries, public domain), reduced once to a 71 KB file built into the app;
+  nothing is downloaded or looked up.
+- Switches, tabs and option buttons work for screen readers and other accessibility tools.
+
 ## What's new in 1.8
 
 - **WireGuard's download list is checked with WireGuard's own signature.** Before *Install WireGuard* downloads anything, the list
@@ -357,12 +365,13 @@ fake VPN layer), and nothing connects while busy. 1.8 adds Ed25519 (RFC 8032's v
 and changed copies of it, and mobile broadband on made-up adapters (the notes, Fix my connection, the leak test and the Kill switch
 page in a snap-mode controller). The test run stops itself after 5 minutes.
 
+`tools\make-world.ps1 -GeoJson <ne_50m_admin_0_countries.geojson>` rebuilds `src\map\world.txt` (the country shapes);
 `tools\make-land.ps1 -GeoJson <ne_110m_land.geojson>` rebuilds `src\map\land.txt` (the map's land dots) from Natural Earth's file;
 `build.ps1` embeds it when it's there (without it the map draws a plain latitude / longitude grid).
 
 ## Credits
 
-World map: made with [Natural Earth](https://www.naturalearthdata.com) (1:110m land, public domain), built into the app.
+World map: made with [Natural Earth](https://www.naturalearthdata.com) (1:50m countries and 1:110m land, public domain), built into the app.
 
 Flags: [flagcdn.com](https://flagcdn.com) (country flags are public domain), built into the app.
 

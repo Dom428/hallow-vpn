@@ -206,7 +206,7 @@ namespace HallowVPN
         // a small quiet toggle inside a card (the malware-only service)
         ToggleButton MiniChip(string label, bool on, Action click)
         {
-            var t = new ToggleButton { Content = label, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 6), Padding = new Thickness(10, 3, 10, 3), FontSize = 11.5, IsChecked = on };
+            var t = new SwitchToggle { Content = label, Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 4, 6), Padding = new Thickness(10, 3, 10, 3), FontSize = 11.5, IsChecked = on };
             t.Click += (s, e) => { e.Handled = true; click(); }; return t;
         }
 

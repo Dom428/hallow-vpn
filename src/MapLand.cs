@@ -29,7 +29,7 @@ namespace HallowVPN
             Collect(root, rings);
             return rings;
         }
-        static void Collect(object o, List<double[][]> rings)
+        internal static void Collect(object o, List<double[][]> rings)
         {
             var d = o as Dictionary<string, object>; if (d == null) return;
             object t; d.TryGetValue("type", out t); var type = t as string;

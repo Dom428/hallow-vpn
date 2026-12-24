@@ -1,4 +1,4 @@
-﻿// Hallow VPN 1.7 - the Connection page's world map: drawn in WPF (vector, scales with the window) from the embedded land dots
+﻿// Hallow VPN 1.7 - the Connection page's world map (1.9: solid countries instead of dots - WorldMap19.cs): drawn in WPF (vector, scales with the window) from the embedded land dots
 // (src\map\land.txt, made with Natural Earth - see MapLand.cs), or a plain latitude / longitude grid when that file isn't built in.
 // On it: a dot for every country Hallow VPN knows servers in, the connected (or connecting) server's dot with a soft pulse, and an
 // arc from "you" - only your COUNTRY, from Windows' own region setting (no lookup, never a precise place) - to the server. When
@@ -54,6 +54,18 @@ namespace HallowVPN
         // lookup. Null when it isn't a country the map knows. Tests and --snap set it.
         public static Func<string> HomeCountry = () => { try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; } catch { return null; } };
 
+        // 1.9: the country shapes (null when that file is missing or damaged - then the 1.7 dots)
+        static WorldShapes world; static bool worldRead;
+        public static WorldShapes World
+        {
+            get
+            {
+                if (worldRead) return world;
+                worldRead = true;
+                try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("HallowVPN.World.txt")) if (s != null) using (var r = new StreamReader(s)) world = WorldShapes.Parse(r.ReadToEnd()); } catch { world = null; }
+                return world;
+            }
+        }
         static LandGrid land; static bool landRead;
         public static LandGrid Land
         {
@@ -71,6 +83,7 @@ namespace HallowVPN
     public struct MapViewBox
     {
         public double Lon, Lat, Zoom, Off;   // Off: where the centre sits across the card (0.5 = the middle)
+        public double Tall;   // 1.9: close up, north-south is stretched a little (0 = not), so countries far from the equator keep their shape
         // 1.7.1: the whole world is 360 x 144 degrees (86 N to 58 S) - the map keeps that 2.5 : 1 shape at every window size
         public const double Span = 144;
         public static readonly MapViewBox World = new MapViewBox { Lon = 12, Lat = 14, Zoom = 1, Off = 0.5 };
@@ -79,12 +92,13 @@ namespace HallowVPN
         {
             var a = from ?? to;
             double lon0 = Math.Min(a.X, to.X), lon1 = Math.Max(a.X, to.X), lat0 = Math.Min(a.Y, to.Y), lat1 = Math.Max(a.Y, to.Y);
-            double w = Math.Max(lon1 - lon0, 1) + 70, h = Math.Max(lat1 - lat0, 1) + 40;
+            double tall = Math.Min(0.4, 1 / Math.Cos(Math.Min(70, Math.Abs((lat0 + lat1) / 2)) * Math.PI / 180) - 1);
+            double w = Math.Max(lon1 - lon0, 1) + 70, h = (Math.Max(lat1 - lat0, 1) + 40) * (1 + tall);
             double z = Math.Max(1, Math.Min(2.0, Math.Min(360 / w, 140 / h)));
             if (z < 1.25) return World;   // far apart: the whole world shows both best
-            return new MapViewBox { Lon = (lon0 + lon1) / 2, Lat = (lat0 + lat1) / 2, Zoom = z, Off = 0.5 };   // 1.7.1: the status has its own panel - centred
+            return new MapViewBox { Lon = (lon0 + lon1) / 2, Lat = (lat0 + lat1) / 2, Zoom = z, Off = 0.5, Tall = tall };   // 1.7.1: the status has its own panel - centred
         }
-        public static MapViewBox Lerp(MapViewBox a, MapViewBox b, double t) { return new MapViewBox { Lon = a.Lon + (b.Lon - a.Lon) * t, Lat = a.Lat + (b.Lat - a.Lat) * t, Zoom = a.Zoom + (b.Zoom - a.Zoom) * t, Off = a.Off + (b.Off - a.Off) * t }; }
+        public static MapViewBox Lerp(MapViewBox a, MapViewBox b, double t) { return new MapViewBox { Lon = a.Lon + (b.Lon - a.Lon) * t, Lat = a.Lat + (b.Lat - a.Lat) * t, Zoom = a.Zoom + (b.Zoom - a.Zoom) * t, Off = a.Off + (b.Off - a.Off) * t, Tall = a.Tall + (b.Tall - a.Tall) * t }; }
     }
 
     // 1.7.1: a dot on the map - a country Hallow VPN knows servers in
@@ -93,7 +107,7 @@ namespace HallowVPN
         public string Code, Name; public double Lon, Lat;
     }
 
-    public class MapView : FrameworkElement
+    public partial class MapView : FrameworkElement
     {
         public static readonly DependencyProperty PulseProperty = DependencyProperty.Register("Pulse", typeof(double), typeof(MapView), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
         public double Pulse { get { return (double)GetValue(PulseProperty); } set { SetValue(PulseProperty, value); } }
@@ -147,7 +161,7 @@ namespace HallowVPN
 
         // 1.7.1: equirectangular, FITTED into the box (never cropped): at zoom 1 the whole world shows, keeping its shape, centred
         // zoomed in (connected), a big map stops at MaxPxPerDegree - a maximized window shows more of the region, not giant dots
-        public const double MaxPxPerDegree = 6;
+        public const double MaxPxPerDegree = 8;   // 1.9: 8 (was 6) - solid land can be shown closer than dots
         public static double ScaleFor(MapViewBox v, double w, double h)
         {
             double fit = Math.Min(Math.Max(1, w) / 360, Math.Max(1, h) / MapViewBox.Span);
@@ -157,7 +171,7 @@ namespace HallowVPN
         public static Point ProjectFor(MapViewBox v, double w, double h, double lon, double lat)
         {
             double s = ScaleFor(v, w, h);
-            return new Point(w * v.Off + (lon - v.Lon) * s, h / 2 - (lat - v.Lat) * s);
+            return new Point(w * v.Off + (lon - v.Lon) * s, h / 2 - (lat - v.Lat) * s * (1 + v.Tall));
         }
         public double Scale(MapViewBox v) { return ScaleFor(v, ActualWidth, ActualHeight); }
         public Point Project(MapViewBox v, double lon, double lat) { return ProjectFor(v, ActualWidth, ActualHeight, lon, lat); }
@@ -246,14 +260,13 @@ namespace HallowVPN
         }
         public static bool HasLand { get { return Places.Land != null; } }
 
-        protected override void OnRender(DrawingContext dc)
+        // 1.7: the land as dots (or a plain grid) - only when the country shapes aren't built in
+        void Dots17(DrawingContext dc, MapViewBox v, double s, double w, double h)
         {
-            double w = ActualWidth, h = ActualHeight; if (w < 2 || h < 2) return;
-            var v = View; double s = Scale(v);
             dc.DrawRectangle(Ui.R("MapBg"), null, new Rect(0, 0, w, h));
             // map units -> pixels
             var o = Project(v, 0, 0);
-            var m = new MatrixTransform(s, 0, 0, s, o.X, o.Y); m.Freeze();
+            var m = new MatrixTransform(s, 0, 0, s * (1 + v.Tall), o.X, o.Y); m.Freeze();
             dc.PushTransform(m);
             var land = LandGeometry();
             if (land != null) dc.DrawGeometry(Ui.R("MapLand"), null, land);
@@ -264,13 +277,20 @@ namespace HallowVPN
                 var eq = new Pen(Ui.R("MapLand"), 1); eq.Freeze();
                 dc.DrawLine(eq, Project(v, -180, 0), Project(v, 180, 0));
             }
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            double w = ActualWidth, h = ActualHeight; if (w < 2 || h < 2) return;
+            var v = View; double s = Scale(v);
+            if (HasWorld) Land19(dc, v, w, h); else Dots17(dc, v, s, w, h);
             // the server countries
-            var dot = Ui.R("MapDot"); double dr = Math.Min(3.6, 2.2 + v.Zoom * 0.5);
+            var dot = Ui.R("MapDot"); double dr = Math.Min(3.4, 2.1 + v.Zoom * 0.5); var halo = new Pen(Ui.R("MapBg"), 1); halo.Freeze();   // 1.9: smaller, with a thin edge against the land
             foreach (var c in Spots)
             {
                 var p = Project(v, c.Lon, c.Lat);
                 bool on = string.Equals(c.Code, hover, StringComparison.OrdinalIgnoreCase);
-                dc.DrawEllipse(on ? Ui.R("Text") : dot, null, p, on ? dr + 1.5 : dr, on ? dr + 1.5 : dr);
+                dc.DrawEllipse(on ? Ui.R("Text") : dot, halo, p, on ? dr + 1.5 : dr, on ? dr + 1.5 : dr);
             }
             // 1.7.1: the picked country: an accent ring
             var sel = Selected == null ? null : Spots.FirstOrDefault(x => string.Equals(x.Code, Selected, StringComparison.OrdinalIgnoreCase));
@@ -286,14 +306,7 @@ namespace HallowVPN
             if (Home != null && Server != null && State != "off")
             {
                 Point a = Project(v, Home.Value.X, Home.Value.Y), b = Project(v, Server.Value.X, Server.Value.Y);
-                double dist = (b - a).Length;
-                if (dist > 6)
-                {
-                    var mid = new Point((a.X + b.X) / 2, (a.Y + b.Y) / 2 - Math.Min(90, dist * 0.32));
-                    var arc = new StreamGeometry(); using (var ctx = arc.Open()) { ctx.BeginFigure(a, false, false); ctx.QuadraticBezierTo(mid, b, true, false); } arc.Freeze();
-                    var pen = new Pen(hot, 1.8) { DashStyle = State == "connecting" ? new DashStyle(new double[] { 3, 3 }, 0) : DashStyles.Solid, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pen.Freeze();
-                    dc.PushOpacity(0.85); dc.DrawGeometry(null, pen, arc); dc.Pop();
-                }
+                Arc19(dc, a, b, hot);
             }
             if (Home != null)
             {   // you: a hollow ring (a country, never a precise place)

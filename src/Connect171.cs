@@ -130,6 +130,7 @@ namespace HallowVPN
                 spots = c.Book.AllCached().Select(s => new { s.Code, s.Country }).Concat(c.S.Favourites.Select(f => new { f.Code, f.Country })).Where(x => x.Code != null).GroupBy(x => x.Code.ToUpperInvariant())
                     .Select(g => { var p = Places.Of(g.Key); return p == null ? null : new MapSpot { Code = g.Key, Name = g.Select(x => x.Country).FirstOrDefault(n => n != null) ?? g.Key, Lon = p.Value.X, Lat = p.Value.Y }; }).Where(x => x != null).ToList();
             var home = Places.Of(Places.HomeCountry());
+            heroMap.HomeCode = home != null ? Places.HomeCountry() : null;
             heroMap.Set(spots, home, at, state, !Snap.On);
             heroMap.ServerCode = serverCode != null ? serverCode.ToUpperInvariant() : null;
             heroMap.Selected = mapSel;

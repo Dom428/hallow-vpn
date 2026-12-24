@@ -20,7 +20,7 @@ namespace HallowVPN.Tests
             Cell(ok);
             Page(ok);
             var fv = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location);
-            ok(Program.Version == "1.8" && typeof(Program).Assembly.GetName().Version == new Version(1, 8, 0, 0) && fv.FileVersion == "1.8.0.0", "1.8: version 1.8, file version 1.8.0.0");
+            ok(Program.Version == "1.9" && typeof(Program).Assembly.GetName().Version == new Version(1, 9, 0, 0) && fv.FileVersion == "1.9.0.0", "version 1.9, file version 1.9.0.0");
         }
 
         static void Ed(Action<bool, string> ok)
