@@ -148,11 +148,11 @@ namespace HallowVPN
             lg.Children.Add(new Ellipse { Width = 6, Height = 6, Fill = Ui.R("MapDot"), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
             lg.Children.Add(new TextBlock { Text = "Servers · click to pick, double-click to connect", FontSize = 11, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center });
             var bg = ((SolidColorBrush)Ui.R("MapBg")).Color;
-            var legend = new Border { Child = lg, Background = new SolidColorBrush(Color.FromArgb(200, bg.R, bg.G, bg.B)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5, 10, 6), Margin = new Thickness(12),
+            var legend = new Border { Child = lg, Background = new SolidColorBrush(Color.FromArgb(200, bg.R, bg.G, bg.B)), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 5, 10, 6), Margin = new Thickness(12),
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false };
             grid.Children.Add(legend);
-            var card = new Border { Child = grid, CornerRadius = new CornerRadius(14), Background = Ui.R("MapBg") };
-            grid.SizeChanged += (s, e) => grid.Clip = new RectangleGeometry(new Rect(0, 0, grid.ActualWidth, grid.ActualHeight), 14, 14);
+            var card = new Border { Child = grid, CornerRadius = new CornerRadius(18), Background = Ui.R("MapBg") };
+            grid.SizeChanged += (s, e) => grid.Clip = new RectangleGeometry(new Rect(0, 0, grid.ActualWidth, grid.ActualHeight), 18, 18);
             return card;
         }
 

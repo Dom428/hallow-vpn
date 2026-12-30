@@ -1,25 +1,25 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:h="clr-namespace:HallowVPN;assembly=HallowVPN">
-    <!-- Hallow VPN: the family console look (Hallow Guard 1.7's "Hallow console"): dark purple-black, the Hallow accent (#F07820 is
-         swapped for theme.json's accent, also in its #AARRGGBB forms), lilac secondaries and the family green / amber / red.
+    <!-- Hallow VPN: the family's Graphite look (1.10): neutral black, the Hallow accent (#F07820 is
+         swapped for theme.json's accent, also in its #AARRGGBB forms), grey secondaries and the family green / amber / red.
          EVERY colour the app uses is a brush in this file (the code only asks for keys), and Mode.LightTheme swaps the values for light mode. -->
     <h:IconConv x:Key="IconConv"/><h:IconVis x:Key="IconVis"/><h:LabelVis x:Key="LabelVis"/><h:IconGap x:Key="IconGap"/>
     <!-- surfaces -->
-    <SolidColorBrush x:Key="Bg" Color="#14101B"/>
-    <SolidColorBrush x:Key="Side" Color="#110E17"/>
-    <SolidColorBrush x:Key="Panel" Color="#1F1A2A"/>
-    <SolidColorBrush x:Key="PanelHi" Color="#2A2338"/>
-    <SolidColorBrush x:Key="Well" Color="#120E18"/>
-    <SolidColorBrush x:Key="Line" Color="#3A3248"/>
-    <SolidColorBrush x:Key="LineDim" Color="#2A2336"/>
-    <SolidColorBrush x:Key="BtnBg" Color="#272033"/>
-    <SolidColorBrush x:Key="BtnLine" Color="#463C58"/>
+    <SolidColorBrush x:Key="Bg" Color="#0F1114"/>
+    <SolidColorBrush x:Key="Side" Color="#121417"/>
+    <SolidColorBrush x:Key="Panel" Color="#16191D"/>
+    <SolidColorBrush x:Key="PanelHi" Color="#1F2329"/>
+    <SolidColorBrush x:Key="Well" Color="#1A1D22"/>
+    <SolidColorBrush x:Key="Line" Color="#292E35"/>
+    <SolidColorBrush x:Key="LineDim" Color="#262A31"/>
+    <SolidColorBrush x:Key="BtnBg" Color="#1F2329"/>
+    <SolidColorBrush x:Key="BtnLine" Color="#454C56"/>
     <!-- text -->
-    <SolidColorBrush x:Key="Text" Color="#ECE8F4"/>
-    <SolidColorBrush x:Key="TextSoft" Color="#D6D0E2"/>
-    <SolidColorBrush x:Key="Muted" Color="#9790A8"/>
-    <SolidColorBrush x:Key="Faint" Color="#6E6684"/>
+    <SolidColorBrush x:Key="Text" Color="#ECEEF1"/>
+    <SolidColorBrush x:Key="TextSoft" Color="#C8CCD3"/>
+    <SolidColorBrush x:Key="Muted" Color="#8F959F"/>
+    <SolidColorBrush x:Key="Faint" Color="#7C838E"/>
     <!-- the accent (Hallow) and the family colours -->
     <SolidColorBrush x:Key="AccentBrush" Color="#F07820"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#F59A50"/>
@@ -28,29 +28,29 @@
     <!-- 1.4: the filled accent (the one primary action per screen); light mode makes it LightFill / FillText (Mode.LightTheme) -->
     <SolidColorBrush x:Key="AccentFill" Color="#F07820"/>
     <!-- 1.4: the on/off switch's off track and knob -->
-    <SolidColorBrush x:Key="SwitchOff" Color="#58566A"/>
-    <SolidColorBrush x:Key="Knob" Color="#CDCAD6"/>
-    <SolidColorBrush x:Key="Lilac" Color="#A98BE0"/>
-    <SolidColorBrush x:Key="LilacDim" Color="#6E5A96"/>
+    <SolidColorBrush x:Key="SwitchOff" Color="#555B66"/>
+    <SolidColorBrush x:Key="Knob" Color="#D3D6DB"/>
+    <SolidColorBrush x:Key="Lilac" Color="#B9BFC8"/>
+    <SolidColorBrush x:Key="LilacDim" Color="#454C56"/>
     <SolidColorBrush x:Key="Green" Color="#6ED28C"/>
     <SolidColorBrush x:Key="Amber" Color="#F0BE5A"/>
     <SolidColorBrush x:Key="Red" Color="#E05A64"/>
     <SolidColorBrush x:Key="RedBg" Color="#33E05A64"/>
     <SolidColorBrush x:Key="AmberBg" Color="#2EF0BE5A"/>
     <SolidColorBrush x:Key="GreenBg" Color="#266ED28C"/>
-    <SolidColorBrush x:Key="LilacBg" Color="#2EA98BE0"/>
+    <SolidColorBrush x:Key="LilacBg" Color="#14ECEEF1"/>
     <!-- list rows: selected and hover -->
     <SolidColorBrush x:Key="RowSel" Color="#3DF07820"/>
-    <SolidColorBrush x:Key="RowHover" Color="#1FA98BE0"/>
+    <SolidColorBrush x:Key="RowHover" Color="#0FECEEF1"/>
     <SolidColorBrush x:Key="Blue" Color="#5AB4F0"/>
     <!-- the country-code tile -->
-    <SolidColorBrush x:Key="TileBg" Color="#2E2640"/>
-    <SolidColorBrush x:Key="TileText" Color="#A98BE0"/>
+    <SolidColorBrush x:Key="TileBg" Color="#2A2F36"/>
+    <SolidColorBrush x:Key="TileText" Color="#B9BFC8"/>
     <!-- 1.7: the Connection page's world map (light mode swaps these too - Mode.Map) -->
-    <SolidColorBrush x:Key="MapBg" Color="#181325"/>
-    <SolidColorBrush x:Key="MapLand" Color="#3A3152"/>
-    <SolidColorBrush x:Key="MapGrid" Color="#272036"/>
-    <SolidColorBrush x:Key="MapDot" Color="#C4B8E6"/>
+    <SolidColorBrush x:Key="MapBg" Color="#16191E"/>
+    <SolidColorBrush x:Key="MapLand" Color="#3D4046"/>
+    <SolidColorBrush x:Key="MapGrid" Color="#22262C"/>
+    <SolidColorBrush x:Key="MapDot" Color="#C8CCD3"/>
     <!-- for the old checked/toggle states -->
     <SolidColorBrush x:Key="CheckedBg" Color="#40F07820"/>
     <SolidColorBrush x:Key="CheckedLine" Color="#F07820"/>
@@ -58,13 +58,13 @@
     <FontFamily x:Key="HeadFont">Bahnschrift, Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="BodyFont">Segoe UI Variable Text, Segoe UI</FontFamily>
 
-    <!-- 1.4: the calm Hallow look (Hallow Hub 2.28): rounded 8 px corners, few lines, the accent only on the one main action,
+    <!-- 1.10: the Graphite look: round corners (12 px on buttons, 16 on cards), few lines, the accent only on the one main action,
          the open tab and selections. Every colour is a key above or #F07820 (the accent), so light mode and theme.json work. -->
     <Style x:Key="NeonFocus">
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-2" Stroke="#F07820" StrokeThickness="1.5" RadiusX="8" RadiusY="8" SnapsToDevicePixels="True"/>
+                    <Rectangle Margin="-2" Stroke="#F07820" StrokeThickness="1.5" RadiusX="13" RadiusY="13" SnapsToDevicePixels="True"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -84,8 +84,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
-                        <Border x:Name="hl" Background="{StaticResource Text}" Opacity="0" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12"/>
+                        <Border x:Name="hl" Background="{StaticResource Text}" Opacity="0" CornerRadius="12"/>
                         <StackPanel x:Name="sp" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                             <Path x:Name="ic" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}"
                                   Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconVis}}"
@@ -115,7 +115,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="b" Background="Transparent" CornerRadius="12" Padding="{TemplateBinding Padding}">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -139,7 +139,7 @@
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
-    <!-- a ghost button: no fill or line, a lighter surface under the mouse (secondary actions, the top bar) -->
+    <!-- a ghost button: no fill or line, a lighter surface under the mouse (secondary actions) -->
     <Style x:Key="Ghost" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{StaticResource TextSoft}"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -151,7 +151,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="12"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                             <Path x:Name="ic" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}"
                                   Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconVis}}"
@@ -171,30 +171,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- top navigation: semibold text tabs, the accent underline on the open one (Tag="on") -->
-    <Style x:Key="Tab" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="11,0"/>
-        <Setter Property="Height" Value="56"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource NeonFocus}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid Background="Transparent">
-                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                        <Border x:Name="u" Height="3" VerticalAlignment="Bottom" Margin="11,0,11,0" CornerRadius="1.5" Background="Transparent"/>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
-                        <Trigger Property="Tag" Value="on"><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter TargetName="u" Property="Background" Value="{StaticResource AccentBrush}"/></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
     <!-- the star on a server row: flat, a lighter surface under the mouse -->
     <Style x:Key="Head" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -203,7 +179,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="6,6,6,6"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+                    <Border x:Name="b" Background="Transparent" CornerRadius="9" Padding="6,6,6,6"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource PanelHi}"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
                     </ControlTemplate.Triggers>
@@ -247,7 +223,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="b" Background="{StaticResource Well}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,0" MinHeight="32">
+                    <Border x:Name="b" Background="{StaticResource Well}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="10,0" MinHeight="32">
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -267,7 +243,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
-                    <Border x:Name="b" Background="{StaticResource Well}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,0" MinHeight="32">
+                    <Border x:Name="b" Background="{StaticResource Well}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="10,0" MinHeight="32">
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -284,7 +260,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="b" Background="{StaticResource Well}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="8,6">
+                    <Border x:Name="b" Background="{StaticResource Well}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="8,6">
                         <ScrollViewer x:Name="PART_ContentHost"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -301,7 +277,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="200">
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="14" Padding="4" MinWidth="200">
                         <StackPanel IsItemsHost="True"/>
                     </Border>
                 </ControlTemplate>
@@ -313,7 +289,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7,18,7">
+                    <Border x:Name="b" Background="Transparent" CornerRadius="9" Padding="10,7,18,7">
                         <StackPanel Orientation="Horizontal">
                             <ContentPresenter ContentSource="Icon" Width="16" Margin="0,0,10,0" VerticalAlignment="Center"/>
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
@@ -336,7 +312,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,6" MaxWidth="460"><ContentPresenter/></Border>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="10,6" MaxWidth="460"><ContentPresenter/></Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -406,12 +382,45 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="Transparent" CornerRadius="8" Margin="0,1" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="b" Background="Transparent" CornerRadius="12" Margin="0,1" Padding="{TemplateBinding Padding}">
                         <ContentPresenter x:Name="cp" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource PanelHi}"/></Trigger>
                         <Trigger Property="Tag" Value="on"><Setter TargetName="b" Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Graphite (2026-12-29): the icon bar on the left - see Rail.cs -->
+    <SolidColorBrush x:Key="BarLine" Color="#22262D"/>
+    <Style x:Key="Rail" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="#8F959F"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="46"/><Setter Property="Height" Value="46"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="ToolTipService.Placement" Value="Right"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="150"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="14"/>
+                        <Border x:Name="hl" Background="{TemplateBinding Foreground}" Opacity="0" CornerRadius="14"/>
+                        <Path Data="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Fill="{TemplateBinding Foreground}" Stretch="Uniform" Width="18" Height="18"/>
+                        <Border x:Name="f" BorderBrush="{TemplateBinding Foreground}" BorderThickness="0" CornerRadius="14"/>
+                        <Border x:Name="bd" Background="{StaticResource AccentFill}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,2,0">
+                            <TextBlock Text="{Binding Badge, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{StaticResource OnAccent}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Badge, RelativeSource={RelativeSource Self}}" Value=""><Setter TargetName="bd" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.08"/><Setter Property="Foreground" Value="#ECEEF1"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderThickness" Value="1.5"/><Setter Property="Foreground" Value="#ECEEF1"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#1F2329"/><Setter Property="Foreground" Value="#ECEEF1"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

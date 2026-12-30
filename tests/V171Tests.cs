@@ -15,7 +15,7 @@ namespace HallowVPN.Tests
     public static class V171
     {
         const double Bar = 10;            // the page's scroll bar
-        const double Chrome = 56 + 30;    // the top bar and the status line
+        const double Chrome = 34;         // 1.10: the status line (the top bar became the icon bar at the side)
 
         public static void All(Action<bool, string> ok, string dir, string fx)
         {
@@ -31,7 +31,7 @@ namespace HallowVPN.Tests
             ok(fv.FileVersion == Program.Version + (Program.Version.Count(ch => ch == '.') == 1 ? ".0.0" : ".0"), "1.7.1: the file version matches the app version (1.8 checks the number itself)");
         }
 
-        static double Col(double window) { return Layout171.Content(window - Bar); }
+        static double Col(double window) { return Layout171.Content(window - Rail.W - Bar); }
 
         static void Layout(Action<bool, string> ok)
         {
@@ -39,12 +39,12 @@ namespace HallowVPN.Tests
             ok(Layout171.Content(960) == 896 && Layout171.Content(5000) == Layout171.MaxContent && Layout171.Content(10) == 0, "1.7.1 layout: the page column is the window less its margins, at most " + Layout171.MaxContent);
             ok(!Layout171.IsWide(Layout171.WideMin - 0.1) && Layout171.IsWide(Layout171.WideMin), "1.7.1 layout: wide from " + Layout171.WideMin + " px of content");
 
-            // the smallest window (960 x 600): stacked, and the status with its big button is on screen without scrolling
-            double minView = 600 - Chrome, w0 = Col(960);
+            // the smallest window (1024 x 600): stacked, and the status with its big button is on screen without scrolling
+            double minView = 600 - Chrome, w0 = Col(1024);
             var n = Layout171.For(w0, minView, 150);
             ok(!n.Wide && n.Map.Width == w0 && n.Status.Width == w0 && n.List.Width == w0, "1.7.1 layout: the smallest window stacks the map, the status and the list, each the full width");
             ok(n.Status.Top >= n.Map.Bottom + Layout171.Gap - 1e-9 && n.List.Top >= n.Status.Bottom + Layout171.Gap - 1e-9, "1.7.1 layout: stacked - nothing overlaps");
-            ok(20 + 54 + n.Status.Bottom <= minView, "1.7.1 layout: at 960 x 600 the status and its button end at " + (20 + 54 + n.Status.Bottom) + " of " + minView + " px - no scrolling to connect");
+            ok(20 + 54 + n.Status.Bottom <= minView, "1.7.1 layout: at 1024 x 600 the status and its button end at " + (20 + 54 + n.Status.Bottom) + " of " + minView + " px - no scrolling to connect");
             var wr = Layout171.World(n.Map);
             ok(Math.Abs(wr.Width / wr.Height - 2.5) < 1e-6 && Math.Abs(wr.X + wr.Width / 2 - n.Map.Width / 2) < 1e-6 && wr.Height <= n.Map.Height + 1e-9, "1.7.1 layout: a short map card keeps the world's shape, centred");
 
@@ -62,9 +62,9 @@ namespace HallowVPN.Tests
             ok(x.Map.Width > m.Map.Width * 1.5 && x.Map.Height > m.Map.Height, "1.7.1 layout: a bigger window gets a bigger map");
 
             // a very wide, short window: the map card fits the visible height, the world stays fitted and centred
-            var s = Layout171.For(Col(2560), 700 - Chrome, 220);
+            var s = Layout171.For(Col(2560), 640 - Chrome, 220);
             var sw = Layout171.World(s.Map);
-            ok(s.Map.Height + Layout171.ReserveWide <= 700 - Chrome + 1e-9 && Math.Abs(sw.Width / sw.Height - 2.5) < 1e-6 && Math.Abs(sw.X + sw.Width / 2 - s.Map.Width / 2) < 1e-6 && sw.Width < s.Map.Width, "1.7.1 layout: wide and short - the map card fits the screen, the world is centred in it");
+            ok(s.Map.Height + Layout171.ReserveWide <= 640 - Chrome + 1e-9 && Math.Abs(sw.Width / sw.Height - 2.5) < 1e-6 && Math.Abs(sw.X + sw.Width / 2 - s.Map.Width / 2) < 1e-6 && sw.Width < s.Map.Width, "1.7.1 layout: wide and short - the map card fits the screen, the world is centred in it");
             ok(Col(3840) == Layout171.MaxContent, "1.7.1 layout: an ultra-wide screen keeps a centred column");
             // a tiny visible height never squeezes the side column
             var t = Layout171.For(Col(1280), 300, 250);
@@ -149,9 +149,9 @@ namespace HallowVPN.Tests
                 var small = size(w.MinWidth, w.MinHeight);
                 var heroTop = w.HeroPanel.TranslatePoint(new Point(0, 0), (UIElement)w.Content).Y;
                 ok(!small.Wide && heroTop + small.Status.Bottom <= w.MinHeight - 30, "1.7.1 page: the smallest window - stacked, the status card ends at " + Math.Round(heroTop + small.Status.Bottom) + " of " + w.MinHeight + " px (above the status line)");
-                ok(Math.Abs(w.HeroPanel.ActualWidth - small.Map.Width) < 1 && w.HeroPanel.ActualWidth > w.MinWidth - 2 * Layout171.Margin - 20, "1.7.1 page: the smallest window - the map is the page's full width");
+                ok(Math.Abs(w.HeroPanel.ActualWidth - small.Map.Width) < 1 && w.HeroPanel.ActualWidth > w.MinWidth - Rail.W - 2 * Layout171.Margin - 20, "1.7.1 page: the smallest window - the map is the page's full width");
                 var big = size(1920, 1032);
-                ok(big.Wide && Math.Abs(w.HeroPanel.ActualWidth - (1920 - 2 * Layout171.Margin)) < 48 && big.Status.Right > 1700, "1.7.1 page: maximized - side by side across the whole width (" + Math.Round(w.HeroPanel.ActualWidth) + " px)");
+                ok(big.Wide && Math.Abs(w.HeroPanel.ActualWidth - (1920 - Rail.W - 2 * Layout171.Margin)) < 48 && big.Status.Right > 1700, "1.7.1 page: maximized - side by side across the whole width (" + Math.Round(w.HeroPanel.ActualWidth) + " px)");
                 var mid = size(1280, 800);
                 ok(mid.Wide && mid.Map.Height < big.Map.Height, "1.7.1 page: 1280 x 800 is side by side too, with a smaller map");
 

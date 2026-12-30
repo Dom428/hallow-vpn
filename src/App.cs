@@ -20,14 +20,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow VPN")]
 [assembly: AssemblyProduct("Hallow VPN")]
 [assembly: AssemblyDescription("Hallow VPN - a game-aware VPN client for Windows")]
-[assembly: AssemblyVersion("1.9.0.0")]
-[assembly: AssemblyFileVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.10.0.0")]
+[assembly: AssemblyFileVersion("1.10.0.0")]
 
 namespace HallowVPN
 {
     public static class Program
     {
-        public const string Version = "1.9";
+        public const string Version = "1.10";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -88,59 +88,59 @@ namespace HallowVPN
                 var c = new Controller(true, true); c.SnapSetup(true);
                 var w = new MainWindow(c);
                 c.RunDiagnosis(null);
-                foreach (var p in MainWindow.Pages) { w.Show(p[0]); Snap.Save(w, Path.Combine(dir, p[0] + sfx + ".png"), 1180, 760); }
-                w.SnapServers("p2p"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-p2p" + sfx + ".png"), 1180, 760);
-                w.SnapServers("gaming"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-gaming" + sfx + ".png"), 1180, 760);
-                w.SnapServers("country:DE"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-country" + sfx + ".png"), 1180, 760); w.SnapServers("fastest");
+                foreach (var p in MainWindow.Pages) { w.Show(p[0]); Snap.Save(w, Path.Combine(dir, p[0] + sfx + ".png"), 1244, 760); }
+                w.SnapServers("p2p"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-p2p" + sfx + ".png"), 1244, 760);
+                w.SnapServers("gaming"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-gaming" + sfx + ".png"), 1244, 760);
+                w.SnapServers("country:DE"); w.Show("servers"); Snap.Save(w, Path.Combine(dir, "servers-country" + sfx + ".png"), 1244, 760); w.SnapServers("fastest");
                 // 1.4: the narrowest window (MinWidth x MinHeight)
                 foreach (var p in new[] { "connect", "servers", "protection", "settings" }) { w.Show(p); Snap.Save(w, Path.Combine(dir, p + "-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); }
                 // 1.4.1: the whole Settings page, About at the bottom
-                w.Show("settings"); Snap.Save(w, Path.Combine(dir, "settings-full" + sfx + ".png"), 1180, 0);
+                w.Show("settings"); Snap.Save(w, Path.Combine(dir, "settings-full" + sfx + ".png"), 1244, 0);
                 // 1.5: Threat protection on the recommended filter with Details open (normal + narrow, whole page)
-                var hs = c.S.DnsFilter; c.S.DnsFilter = "adguard"; w.ThreatDetails = true; w.Show("protection"); Snap.Save(w, Path.Combine(dir, "protection-details" + sfx + ".png"), 1180, 0);
+                var hs = c.S.DnsFilter; c.S.DnsFilter = "adguard"; w.ThreatDetails = true; w.Show("protection"); Snap.Save(w, Path.Combine(dir, "protection-details" + sfx + ".png"), 1244, 0);
                 Snap.Save(w, Path.Combine(dir, "protection-details-narrow" + sfx + ".png"), w.MinWidth, 0); w.ThreatDetails = false; c.S.DnsFilter = hs;
                 // 1.6: malware only through Cloudflare with Details open; Custom in use (made-up addresses, a made-up test answer); Custom
                 // with refused addresses (normal + narrow, whole page)
-                Action<string> both = n => { w.Show("protection"); Snap.Save(w, Path.Combine(dir, n + sfx + ".png"), 1180, 0); Snap.Save(w, Path.Combine(dir, n + "-narrow" + sfx + ".png"), w.MinWidth, 0); };
+                Action<string> both = n => { w.Show("protection"); Snap.Save(w, Path.Combine(dir, n + sfx + ".png"), 1244, 0); Snap.Save(w, Path.Combine(dir, n + "-narrow" + sfx + ".png"), w.MinWidth, 0); };
                 c.S.DnsFilter = "cloudflare"; w.ThreatDetails = true; both("protection-cloudflare-details"); w.ThreatDetails = false;
                 c.S.DnsCustom1 = "45.90.28.10"; c.S.DnsCustom2 = "45.90.30.10"; c.S.DnsFilter = DnsFilters.CustomId; w.CustomTestText = "It answered a test lookup in 24 ms."; w.CustomTestOk = true; both("protection-custom");
                 c.S.DnsFilter = hs; c.S.DnsCustom1 = c.S.DnsCustom2 = null; w.CustomTestText = null; w.CustomOpen = true; string nx;
                 w.CustomText1 = "192.168.1.2"; w.CustomErr1 = DnsAddr.Check(w.CustomText1, out nx); w.CustomText2 = "1.1.1.1:53"; w.CustomErr2 = DnsAddr.Check(w.CustomText2, out nx); both("protection-custom-error");
                 w.CustomOpen = false; w.CustomText1 = w.CustomText2 = w.CustomErr1 = w.CustomErr2 = null;
                 // 1.7: the Connection page - whole page, Details open (normal + narrow), a search; not connected (with an account) and connecting
-                w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-full" + sfx + ".png"), 1180, 0);
-                w.SnapDetails = true; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-details" + sfx + ".png"), 1180, 0); Snap.Save(w, Path.Combine(dir, "connect-details-narrow" + sfx + ".png"), w.MinWidth, 0); w.SnapDetails = false;
-                w.SnapSearch = "ger"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-search" + sfx + ".png"), 1180, 760); w.SnapSearch = null;
+                w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-full" + sfx + ".png"), 1244, 0);
+                w.SnapDetails = true; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-details" + sfx + ".png"), 1244, 0); Snap.Save(w, Path.Combine(dir, "connect-details-narrow" + sfx + ".png"), w.MinWidth, 0); w.SnapDetails = false;
+                w.SnapSearch = "ger"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-search" + sfx + ".png"), 1244, 760); w.SnapSearch = null;
                 var c4 = new Controller(true, true); c4.SnapSetup(true); var w4 = new MainWindow(c4); c4.Disconnect(true); w4.Show("connect");
-                Snap.Save(w4, Path.Combine(dir, "connect-off" + sfx + ".png"), 1180, 760); Snap.Save(w4, Path.Combine(dir, "connect-off-narrow" + sfx + ".png"), w4.MinWidth, w4.MinHeight);
+                Snap.Save(w4, Path.Combine(dir, "connect-off" + sfx + ".png"), 1244, 760); Snap.Save(w4, Path.Combine(dir, "connect-off-narrow" + sfx + ".png"), w4.MinWidth, w4.MinHeight);
                 // 1.7.1: the Connection page at every size - the smallest window, 1280 x 800, maximized on 1080p and 1440p screens
                 foreach (var sz in new[] { new Size(1280, 800), new Size(1920, 1032), new Size(2560, 1392) }) Snap.Save(w4, Path.Combine(dir, "connect-off-" + sz.Width + sfx + ".png"), sz.Width, sz.Height);
                 foreach (var sz in new[] { new Size(1280, 800), new Size(1920, 1032) }) { w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-" + sz.Width + sfx + ".png"), sz.Width, sz.Height); }
                 w.SnapPick = "SE"; w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-picked" + sfx + ".png"), 1280, 800); Snap.Save(w, Path.Combine(dir, "connect-picked-narrow" + sfx + ".png"), w.MinWidth, w.MinHeight); w.SnapPick = null;
                 Snap.Save(w4, Path.Combine(dir, "connect-off-1100" + sfx + ".png"), 1100, 700);
-                c4.SnapConnecting(); w4.Show("connect"); Snap.Save(w4, Path.Combine(dir, "connect-connecting" + sfx + ".png"), 1180, 760); Snap.Save(w4, Path.Combine(dir, "connect-connecting-1920" + sfx + ".png"), 1920, 1032);
+                c4.SnapConnecting(); w4.Show("connect"); Snap.Save(w4, Path.Combine(dir, "connect-connecting" + sfx + ".png"), 1244, 760); Snap.Save(w4, Path.Combine(dir, "connect-connecting-1920" + sfx + ".png"), 1920, 1032);
                 // 1.8: a made-up mobile-broadband adapter - online with the kill switch on (Kill switch page normal + narrow, Fix my
                 // connection), then present but not in use
-                c.SnapCellular(true, true); w.Show("killswitch"); Snap.Save(w, Path.Combine(dir, "killswitch-cellular" + sfx + ".png"), 1180, 0); Snap.Save(w, Path.Combine(dir, "killswitch-cellular-narrow" + sfx + ".png"), w.MinWidth, 0);
-                c.RunDiagnosis(null); w.Show("fix"); Snap.Save(w, Path.Combine(dir, "fix-cellular" + sfx + ".png"), 1180, 0);
-                c.SnapCellular(true, false); w.Show("killswitch"); Snap.Save(w, Path.Combine(dir, "killswitch-cellular-idle" + sfx + ".png"), 1180, 760);
+                c.SnapCellular(true, true); w.Show("killswitch"); Snap.Save(w, Path.Combine(dir, "killswitch-cellular" + sfx + ".png"), 1244, 0); Snap.Save(w, Path.Combine(dir, "killswitch-cellular-narrow" + sfx + ".png"), w.MinWidth, 0);
+                c.RunDiagnosis(null); w.Show("fix"); Snap.Save(w, Path.Combine(dir, "fix-cellular" + sfx + ".png"), 1244, 0);
+                c.SnapCellular(true, false); w.Show("killswitch"); Snap.Save(w, Path.Combine(dir, "killswitch-cellular-idle" + sfx + ".png"), 1244, 760);
                 c.SnapCellular(false, false); c.RunDiagnosis(null);
                 // not connected yet: no account, no certificate
                 var c2 = new Controller(true, true); c2.SnapSetup(false);
-                var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1180, 760);
-                w2.Show("account"); Snap.Save(w2, Path.Combine(dir, "account-new" + sfx + ".png"), 1180, 760);
-                w2.Show("setup"); Snap.Save(w2, Path.Combine(dir, "setup-new" + sfx + ".png"), 1180, 760);
-                c2.RunDiagnosis(null); w2.Show("fix"); Snap.Save(w2, Path.Combine(dir, "fix-new" + sfx + ".png"), 1180, 760);
+                var w2 = new MainWindow(c2); w2.Show("connect"); Snap.Save(w2, Path.Combine(dir, "connect-new" + sfx + ".png"), 1244, 760);
+                w2.Show("account"); Snap.Save(w2, Path.Combine(dir, "account-new" + sfx + ".png"), 1244, 760);
+                w2.Show("setup"); Snap.Save(w2, Path.Combine(dir, "setup-new" + sfx + ".png"), 1244, 760);
+                c2.RunDiagnosis(null); w2.Show("fix"); Snap.Save(w2, Path.Combine(dir, "fix-new" + sfx + ".png"), 1244, 760);
                 // the setup's test passed
-                c.SetupTest = "pass"; w.Show("setup"); Snap.Save(w, Path.Combine(dir, "setup-pass" + sfx + ".png"), 1180, 760); c.SetupTest = null;
+                c.SetupTest = "pass"; w.Show("setup"); Snap.Save(w, Path.Combine(dir, "setup-pass" + sfx + ".png"), 1244, 760); c.SetupTest = null;
                 // paused for a game
-                c.SnapPaused(); w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-paused" + sfx + ".png"), 1180, 760);
+                c.SnapPaused(); w.Show("connect"); Snap.Save(w, Path.Combine(dir, "connect-paused" + sfx + ".png"), 1244, 760);
                 // 1.2: NordLynx connected; NordLynx not set up; the 1.0 kill switch to upgrade
                 var c3 = new Controller(true, true); c3.SnapSetup(true, true);
-                var w3 = new MainWindow(c3); w3.Show("connect"); Snap.Save(w3, Path.Combine(dir, "connect-nordlynx" + sfx + ".png"), 1180, 760);
-                w3.Show("nordlynx"); Snap.Save(w3, Path.Combine(dir, "nordlynx-ready" + sfx + ".png"), 1180, 760);
-                w2.Show("nordlynx"); Snap.Save(w2, Path.Combine(dir, "nordlynx-new" + sfx + ".png"), 1180, 760);
-                c2.SnapOldKillSwitch(); w2.Show("killswitch"); Snap.Save(w2, Path.Combine(dir, "killswitch-upgrade" + sfx + ".png"), 1180, 760);
+                var w3 = new MainWindow(c3); w3.Show("connect"); Snap.Save(w3, Path.Combine(dir, "connect-nordlynx" + sfx + ".png"), 1244, 760);
+                w3.Show("nordlynx"); Snap.Save(w3, Path.Combine(dir, "nordlynx-ready" + sfx + ".png"), 1244, 760);
+                w2.Show("nordlynx"); Snap.Save(w2, Path.Combine(dir, "nordlynx-new" + sfx + ".png"), 1244, 760);
+                c2.SnapOldKillSwitch(); w2.Show("killswitch"); Snap.Save(w2, Path.Combine(dir, "killswitch-upgrade" + sfx + ".png"), 1244, 760);
                 Snap.Save(Dialogs.ConfirmWindow("Install the kill switch?", KillSwitchText, "Install (asks Windows)", false, null), Path.Combine(dir, "dialog-killswitch" + sfx + ".png"), 480, 0);
                 Snap.Save(CrashNotice.Make(Path.Combine(dir, "example.txt")), Path.Combine(dir, "crash" + sfx + ".png"), 440, 0);
             }
@@ -690,7 +690,7 @@ namespace HallowVPN
                     if (r == null) { if (manual) Say("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Say("You have the newest version (v" + Program.Version + ")."); return; }
                     pending = r; if (main != null) main.ShowUpdate("Update to v" + Updater.Ver(r.Version));
-                    Say("Hallow VPN v" + Updater.Ver(r.Version) + " is out - click Update at the bottom left.");
+                    Say("Hallow VPN v" + Updater.Ver(r.Version) + " is out - click Update at the bottom right.");
                 }));
             }) { IsBackground = true }.Start();
         }

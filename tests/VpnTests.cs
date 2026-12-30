@@ -37,7 +37,7 @@ namespace HallowVPN.Tests
             // 1.2.6: the whole run stops itself after 5 minutes (the ship script kills it then too)
             new Thread(() => { Thread.Sleep(TimeSpan.FromMinutes(5)); Console.WriteLine("FAIL the tests took longer than 5 minutes - stopped"); Console.WriteLine(pass + " passed, " + (fail + 1) + " failed"); Environment.Exit(99); }) { IsBackground = true }.Start();
             var appExe = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(typeof(Run).Assembly.Location)), "HallowVPN.exe");
-            try { Parsing(); Targets(); Picking(); Cache(); SplitTests(); Scripts(); AccountTests(); KillSwitchTests(); CaTests(); GameTests(); TailscaleTests(); ModeTests(); Misc(); V11.All(Ok, Dir, Fx); V12.All(Ok, Dir, Fx); RealReadOnly(); PipeAndApp(); V126.All(Ok, Dir, appExe); V13.All(Ok, Fx); V15.All(Ok, Dir, Fx); V16.All(Ok, Dir, Fx); V17.All(Ok, Dir, Fx); V171.All(Ok, Dir, Fx); V172.All(Ok); V18.All(Ok, Dir, Fx); V19Tests.Run(Ok); }
+            try { Parsing(); Targets(); Picking(); Cache(); SplitTests(); Scripts(); AccountTests(); KillSwitchTests(); CaTests(); GameTests(); TailscaleTests(); ModeTests(); Misc(); V11.All(Ok, Dir, Fx); V12.All(Ok, Dir, Fx); RealReadOnly(); PipeAndApp(); V126.All(Ok, Dir, appExe); V13.All(Ok, Fx); V15.All(Ok, Dir, Fx); V16.All(Ok, Dir, Fx); V17.All(Ok, Dir, Fx); V171.All(Ok, Dir, Fx); V172.All(Ok); V18.All(Ok, Dir, Fx); V19Tests.Run(Ok); V110Tests.Run(Ok); }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             try { if (Directory.Exists(Dir)) Directory.Delete(Dir, true); } catch { }
             Ok(Updater.Ver(new Version(1, 4)) == "1.4" && Updater.Ver(new Version(1, 4, 1)) == "1.4.1" && Updater.Ver(new Version(1, 4, 0)) == "1.4", "1.4.2: update prompts show the full version number (1.4 -> 1.4, 1.4.1 -> 1.4.1, 1.4.0 -> 1.4)");
@@ -289,7 +289,7 @@ namespace HallowVPN.Tests
             Ok(Mode.Resolve("follow", "light", sys) && !Mode.Resolve("dark", "light", sys) && Mode.Resolve("light", "dark", sys), "the app's own Light / Dark wins");
             sys.Light = true; Ok(Mode.Resolve("follow", "system", sys) && sys.Reads == 1, "system -> Windows' app mode (fake registry)");
             sys.Light = null; Ok(!Mode.Resolve("follow", "system", sys), "system, unknown -> dark");
-            Ok(Mode.TextAccent("#F07820").ToUpperInvariant() != "#F07820" && Mode.Ratio(Mode.TextAccent("#F07820"), "#EEEAF5") >= 4.5, "the orange is darkened for text on light (" + Mode.TextAccent("#F07820") + ")");
+            Ok(Mode.TextAccent("#F07820").ToUpperInvariant() != "#F07820" && Mode.Ratio(Mode.TextAccent("#F07820"), "#EBEDF1") >= 4.5, "the orange is darkened for text on light (" + Mode.TextAccent("#F07820") + ")");
             var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             foreach (var light in new[] { false, true })
                 foreach (var accent in new[] { "#F07820", "#8B5CF6", "#22C55E", "#FFE600" })
@@ -302,7 +302,7 @@ namespace HallowVPN.Tests
                     Ok(okText, tag + ": text, soft and muted text >= 4.5:1 on every surface");
                     Ok(bgs.All(bg => Contrast(b["AccentBrush"], b[bg]) >= 4.5 && Contrast(b["Lilac"], b[bg]) >= 4.5), tag + ": accent and lilac text >= 4.5:1");
                     Ok(new[] { "Green", "Amber", "Red" }.All(k => Contrast(b[k], b["Panel"]) >= (light ? 4.5 : 3.0)), tag + ": status colours readable on panels");
-                    if (light) Ok(!Regex.IsMatch(x, "#(14101B|1F1A2A|2A2338|ECE8F4)\\b", RegexOptions.IgnoreCase), tag + ": no dark-only colours left");
+                    if (light) Ok(!Regex.IsMatch(x, "#(0F1114|16191D|1F2329|ECEEF1)\\b", RegexOptions.IgnoreCase), tag + ": no dark-only colours left");
                 }
         }
         static void Misc()

@@ -49,6 +49,9 @@ GOOD TO KNOW (honest limits)
 - Nothing is sent anywhere except to Nord (server list, IP check, the VPN itself), the servers it
   pings, and GitHub for updates. Crash reports stay on this PC and never contain your credentials.
 
+WHAT'S NEW IN 1.10 - A NEW LOOK
+- Neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left (hover for the name).
+
 WHAT'S NEW IN 1.9 - A REAL WORLD MAP
 - The Connection page draws every country as a solid shape with a thin border instead of dots. The server's country is lit
   green, yours is a shade lighter, and the one you pick is tinted.

@@ -9,6 +9,10 @@ playing: it can pause the VPN for your game and reconnect after, or move you to 
 
 ![Connected (made-up data)](docs/connect.png)
 
+## What's new in 1.10
+
+- **A new look**: neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left (hover for the name).
+
 ## What's new in 1.9
 
 - **A real world map.** The Connection page draws every country as a solid shape with a thin border, instead of a grid of dots. The

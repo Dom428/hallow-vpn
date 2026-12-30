@@ -246,7 +246,7 @@ namespace HallowVPN
             test.IsEnabled = !c.DnsTesting;
             sp.Children.Add(Ui.Row(use, test));
             if (CustomTestText != null) { var r = Ui.T(CustomTestText, 12, false, Ui.R(CustomTestOk ? "Green" : "Amber")); r.Margin = new Thickness(0, 8, 0, 0); sp.Children.Add(r); }
-            return new Border { Child = sp, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(40, 12, 16, 14), Margin = new Thickness(0, -4, 0, 8) };
+            return new Border { Child = sp, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(40, 12, 16, 14), Margin = new Thickness(0, -4, 0, 8) };
         }
     }
 }

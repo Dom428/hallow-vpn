@@ -151,7 +151,7 @@ namespace HallowVPN
         }
         public static System.Drawing.Color Colour(string key)
         {
-            return System.Drawing.ColorTranslator.FromHtml(key == "on" ? "#3DBE6E" : key == "busy" ? "#F0BE5A" : key == "paused" ? "#A98BE0" : "#E05A64");
+            return System.Drawing.ColorTranslator.FromHtml(key == "on" ? "#3DBE6E" : key == "busy" ? "#F0BE5A" : key == "paused" ? "#C8CCD3" : "#E05A64");
         }
         // the app's icon with a status dot in the bottom-right corner (outlined, so it reads on light and dark taskbars)
         public static System.Drawing.Bitmap Badge(System.Drawing.Bitmap icon, string key)
@@ -162,7 +162,7 @@ namespace HallowVPN
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                 if (icon != null) g.DrawImage(icon, 0, 0, n, n);
                 float d = 15, x = n - d - 0.5f, y = n - d - 0.5f;
-                using (var outline = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 20, 16, 27))) g.FillEllipse(outline, x - 2, y - 2, d + 2.5f, d + 2.5f);
+                using (var outline = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 15, 17, 20))) g.FillEllipse(outline, x - 2, y - 2, d + 2.5f, d + 2.5f);
                 using (var dot = new System.Drawing.SolidBrush(Colour(key))) g.FillEllipse(dot, x, y, d - 1.5f, d - 1.5f);
             }
             return b;
@@ -482,7 +482,7 @@ namespace HallowVPN
             sp.Children.Add(box);
             // the results float over the hero card (the page gives this area the top z-order), so nothing jumps while typing
             var results = new StackPanel();
-            var resultsCard = new Border { Background = Ui.R("Panel"), BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Margin = new Thickness(0, 6, 0, 0), MaxWidth = 560, Width = 560, HorizontalAlignment = HorizontalAlignment.Left, Child = results,
+            var resultsCard = new Border { Background = Ui.R("Panel"), BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Padding = new Thickness(6), Margin = new Thickness(0, 6, 0, 0), MaxWidth = 560, Width = 560, HorizontalAlignment = HorizontalAlignment.Left, Child = results,
                 Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.35, Color = Colors.Black } };
             var floatHost = new Canvas { Height = 0, ClipToBounds = false };
             floatHost.Children.Add(resultsCard);
@@ -565,12 +565,12 @@ namespace HallowVPN
             tx.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             tx.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = sub == "Connected" ? Ui.R("Green") : Ui.R("Muted"), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(tx, 1); g.Children.Add(tx);
-            var card = new Border { Child = g, Width = 214, Height = 62, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 0, 4, 0), Margin = new Thickness(0, 0, 8, 8), Cursor = enabled ? Cursors.Hand : null, Opacity = enabled || sub == "Connected" ? 1 : 0.6, ToolTip = code == null ? "Connect to the fastest server" : title + " - " + sub };
+            var card = new Border { Child = g, Width = 214, Height = 62, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(12, 0, 4, 0), Margin = new Thickness(0, 0, 8, 8), Cursor = enabled ? Cursors.Hand : null, Opacity = enabled || sub == "Connected" ? 1 : 0.6, ToolTip = code == null ? "Connect to the fastest server" : title + " - " + sub };
             if (remove != null)
             {
                 var menu = new ContextMenu(); var mi = new MenuItem { Header = "Remove from Recents" }; mi.Click += (s, e) => remove(); menu.Items.Add(mi);
                 card.ContextMenu = menu;
-                var more = new Button { Style = Ui.S("Ghost"), Content = Dots(), Padding = new Thickness(7, 9, 7, 9), VerticalAlignment = VerticalAlignment.Center, ToolTip = "More" };
+                var more = new Button { Style = Ui.S("Ghost"), Content = Icons.Make("ellipsis", 13, Ui.R("TextSoft")), Padding = new Thickness(7, 9, 7, 9), VerticalAlignment = VerticalAlignment.Center, ToolTip = "More" };
                 more.Click += (s, e) => { menu.PlacementTarget = more; menu.Placement = PlacementMode.Bottom; menu.IsOpen = true; };
                 Grid.SetColumn(more, 2); g.Children.Add(more);
             }

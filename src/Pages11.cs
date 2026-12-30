@@ -178,7 +178,7 @@ namespace HallowVPN
             hSlowText = Ui.T("", 12.5, false, Ui.R("Text"));
             var sw = Ui.Btn("Switch to the fastest", () => Act(c.Connect(new Target { Kind = "fastest" }, true))); sw.Margin = new Thickness(12, 0, 0, 0);
             var d = new DockPanel(); DockPanel.SetDock(sw, Dock.Right); d.Children.Add(sw); hSlowText.VerticalAlignment = VerticalAlignment.Center; d.Children.Add(hSlowText);
-            hSlow = new Border { Background = Ui.R("AmberBg"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6, 8, 6), Margin = new Thickness(0, 8, 0, 0), Child = d };
+            hSlow = new Border { Background = Ui.R("AmberBg"), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 6, 8, 6), Margin = new Thickness(0, 8, 0, 0), Child = d };
             sp.Children.Add(hSlow);
             UpdateHealth();
             return sp;

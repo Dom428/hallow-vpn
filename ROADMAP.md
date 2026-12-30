@@ -1,3 +1,4 @@
+| 1.10 | **A new look** (the family's Graphite look): neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left (hover for the name). `Rail.cs`; More (first-run setup, Check for updates) and Settings at its bottom; the connection's state and a waiting update are in the status line. |
 # Hallow VPN roadmap
 
 ## Done

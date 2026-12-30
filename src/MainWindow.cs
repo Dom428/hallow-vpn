@@ -18,7 +18,7 @@ namespace HallowVPN
     {
         readonly Controller c;
         string page = "connect";
-        readonly Dictionary<string, Button> nav = new Dictionary<string, Button>();
+        readonly Dictionary<string, RailButton> nav = new Dictionary<string, RailButton>();
         Border content; TextBlock sayText, meter; Button updateBtn; DispatcherTimer sayTimer, rebuildTimer;
         public bool Exiting;
         public static readonly string[][] Pages = {
@@ -39,8 +39,8 @@ namespace HallowVPN
         public MainWindow(Controller controller)
         {
             c = controller;
-            Ui.Dress(this, "Hallow VPN", 1180);
-            SizeToContent = SizeToContent.Manual; Height = 760; MinWidth = 960; MinHeight = 600;
+            Ui.Dress(this, "Hallow VPN", 1244);
+            SizeToContent = SizeToContent.Manual; Height = 760; MinWidth = 1024; MinHeight = 600;   // 1.10: 64 wider for the icon bar, so the pages keep their room
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Rebuild();
             Action changed = () => Dispatcher.BeginInvoke(new Action(SoonRebuild));
@@ -62,107 +62,65 @@ namespace HallowVPN
         }
         bool Typing() { var f = System.Windows.Input.Keyboard.FocusedElement as DependencyObject; return (f is TextBox || f is PasswordBox) && IsKeyboardFocusWithin && (page == "connect" || page == "split" || page == "account" || page == "gaming" || page == "servers" || page == "setup" || page == "auto" || page == "protection"); }
 
-        // 1.4 (the Hallow Hub look): a top bar with the main pages as text tabs, the rest in the "..." menu, Settings behind the gear;
-        // the open page; a slim status line. Every page is still one click (or two) away and keeps its name for the pipe / Hub.
-        public static readonly string[] TabPages = { "connect", "servers", "split", "gaming", "killswitch", "protection" };
-        static readonly string[] MorePages = { "setup", "auto", "home", "account", "nordlynx", "fix" };
-        Grid tabHost; StackPanel tabRow; Button moreBtn, gearBtn, stateBtn;
+        // 1.10 (the Graphite look): every page is an icon in the bar on the left (Rail.cs), with More and Settings at its bottom; the open
+        // page; a slim status line with the connection's state. The pages keep their names for the pipe / Hub.
+        RailButton moreBtn, gearBtn; Button stateBtn;
         public void Rebuild()
         {
             Ui.Restyle(this); Ui.TitleBar(this);
             var root = new DockPanel();
-            // ---- the top bar
-            var top = new Grid { Height = 56 };
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            top.ColumnDefinitions.Add(new ColumnDefinition());
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var logo = Ui.Header("VPN", 15); logo.Margin = new Thickness(20, 0, 18, 0); logo.VerticalAlignment = VerticalAlignment.Center;
-            top.Children.Add(logo);
+            var rail = new Rail(Ui.AppIcon(), "Hallow VPN"); DockPanel.SetDock(rail, Dock.Left); root.Children.Add(rail);
             nav.Clear();
-            tabRow = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var id in TabPages)
+            foreach (var p0 in Pages)
             {
-                var p = Pages.First(x => x[0] == id); var pid = id;
-                var b = new Button { Style = Ui.S("Tab"), Content = p[1].ToUpperInvariant(), ToolTip = p[1] };
-                b.Click += (s, e) => Show(pid);
-                tabRow.Children.Add(b); nav[id] = b;
+                var p = p0; if (p[0] == "settings" || p[0] == "setup") continue;   // Settings is at the bottom, the first-run setup in More
+                var b = new RailButton(p[1], p[2], p[1]);
+                b.Click += (s, e) => Show(p[0]);
+                rail.Pages.Children.Add(b); nav[p[0]] = b;
             }
-            tabHost = new Grid { ClipToBounds = true }; tabHost.Children.Add(tabRow); Grid.SetColumn(tabHost, 1); top.Children.Add(tabHost);
-            tabHost.SizeChanged += (s, e) => FitTabs();
-            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 14, 0) };
-            updateBtn = Ui.Btn("Update", () => c.InstallUpdate()); updateBtn.Margin = new Thickness(0, 0, 8, 0);
+            moreBtn = new RailButton("More", "ellipsis", "More: check for updates" + (c.S.SetupDone ? "" : ", first-run setup"));
+            moreBtn.Click += (s, e) => { MarkOpen(); OpenMore(); };
+            rail.End.Children.Add(moreBtn);
+            gearBtn = new RailButton("Settings", "gear", "Settings");
+            gearBtn.Click += (s, e) => Show("settings");
+            rail.End.Children.Add(gearBtn);
+            // ---- the status line: the connection and what just happened on the left, the tunnel (and a waiting update) on the right
+            var bar = new DockPanel { Height = 34 };
+            // the connection at a glance, on every page (click: the Connection page)
+            stateBtn = new Button { Style = Ui.S("Ghost"), Margin = new Thickness(22, 0, 0, 0), Padding = new Thickness(10, 4, 10, 5), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Open the Connection page" };
+            stateBtn.Click += (s, e) => Show("connect");
+            DockPanel.SetDock(stateBtn, Dock.Left); bar.Children.Add(stateBtn);
+            updateBtn = Ui.Btn("Update", () => c.InstallUpdate(), true); updateBtn.Margin = new Thickness(0, 0, 14, 0); updateBtn.Padding = new Thickness(12, 4, 12, 4); updateBtn.VerticalAlignment = VerticalAlignment.Center;
             updateBtn.Visibility = c.PendingUpdate == null ? Visibility.Collapsed : Visibility.Visible;
             if (c.PendingUpdate != null) updateBtn.Content = "Update to v" + Updater.Ver(c.PendingUpdate.Version);
-            right.Children.Add(updateBtn);
-            // the connection at a glance, on every page (click: the Connection page)
-            stateBtn = new Button { Style = Ui.S("Ghost"), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Open the Connection page" };
-            stateBtn.Click += (s, e) => Show("connect");
-            right.Children.Add(stateBtn);
-            moreBtn = new Button { Style = Ui.S("Ghost"), Content = Dots(), Padding = new Thickness(10, 9, 10, 9), ToolTip = "More: " + string.Join(", ", MorePages.Where(x => x != "setup").Select(x => Pages.First(p => p[0] == x)[1])) };
-            moreBtn.Click += (s, e) => OpenMore();
-            right.Children.Add(moreBtn);
-            gearBtn = new Button { Style = Ui.S("Ghost"), Content = Icons.Make("gear", 15, Ui.R("TextSoft")), Padding = new Thickness(9, 8, 9, 8), ToolTip = "Settings" };
-            gearBtn.Click += (s, e) => Show("settings");
-            right.Children.Add(gearBtn);
-            Grid.SetColumn(right, 2); top.Children.Add(right);
-            var topWrap = new Border { Child = top, BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 0, 0, 1) };
-            DockPanel.SetDock(topWrap, Dock.Top); root.Children.Add(topWrap);
-            // ---- the status line
-            var bar = new DockPanel { Height = 30 };
-            meter = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 20, 0) };
+            DockPanel.SetDock(updateBtn, Dock.Right); bar.Children.Add(updateBtn);
+            meter = new TextBlock { FontSize = 11.5, Foreground = Ui.R("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 32, 0) };
             DockPanel.SetDock(meter, Dock.Right); bar.Children.Add(meter);
-            sayText = new TextBlock { FontSize = 11.5, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            sayText = new TextBlock { FontSize = 11.5, Foreground = Ui.R("TextSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             bar.Children.Add(sayText);
-            var barWrap = new Border { BorderBrush = Ui.R("LineDim"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bar };
-            DockPanel.SetDock(barWrap, Dock.Bottom); root.Children.Add(barWrap);
+            DockPanel.SetDock(bar, Dock.Bottom); root.Children.Add(bar);
             content = new Border(); root.Children.Add(content);
             Content = root;
             Show(page);
         }
-        // three dots for the "..." button
-        static FrameworkElement Dots()
-        {
-            var g = new GeometryGroup();
-            for (int i = 0; i < 3; i++) g.Children.Add(new EllipseGeometry(new Point(2 + i * 6, 2), 1.7, 1.7));
-            return new System.Windows.Shapes.Path { Data = g, Fill = Ui.R("TextSoft"), Width = 16, Height = 4, VerticalAlignment = VerticalAlignment.Center };
-        }
-        // a narrow window: the tabs that don't fit move into the "..." menu (nothing is cut off)
-        readonly List<string> hiddenTabs = new List<string>();
-        void FitTabs()
-        {
-            if (tabRow == null || tabHost == null) return;
-            foreach (UIElement b in tabRow.Children) b.Visibility = Visibility.Visible;
-            tabRow.Measure(new Size(double.PositiveInfinity, 56));
-            double room = tabHost.ActualWidth, used = 0; hiddenTabs.Clear();
-            for (int i = 0; i < tabRow.Children.Count; i++)
-            {
-                var b = (FrameworkElement)tabRow.Children[i]; used += b.DesiredSize.Width;
-                if (used > room + 0.5 && i > 0) { b.Visibility = Visibility.Collapsed; hiddenTabs.Add(TabPages[i]); }
-            }
-            MarkOpen();
-        }
         void OpenMore()
         {
-            var m = new ContextMenu { PlacementTarget = moreBtn, Placement = PlacementMode.Bottom, HorizontalOffset = -150 };
-            Action<string> add = id =>
+            var m = new ContextMenu { PlacementTarget = moreBtn, Placement = PlacementMode.Right };
+            if (!c.S.SetupDone || page == "setup")
             {
-                var p = Pages.First(x => x[0] == id);
-                var mi = new MenuItem { Header = p[1], Icon = Icons.Make(p[2], 13, Ui.R("TextSoft")), IsChecked = page == id };
-                mi.Click += (s, e) => Show(id); m.Items.Add(mi);
-            };
-            foreach (var id in hiddenTabs) add(id);
-            if (hiddenTabs.Count > 0) m.Items.Add(new Separator());
-            foreach (var id in MorePages) if (id != "setup" || !c.S.SetupDone || page == "setup") add(id);
-            m.Items.Add(new Separator());
+                var p = Pages.First(x => x[0] == "setup");
+                var mi = new MenuItem { Header = p[1], Icon = Icons.Make(p[2], 13, Ui.R("TextSoft")), IsChecked = page == "setup" };
+                mi.Click += (s, e) => Show("setup"); m.Items.Add(mi); m.Items.Add(new Separator());
+            }
             var upd = new MenuItem { Header = "Check for updates", Icon = Icons.Make("arrows-rotate", 13, Ui.R("TextSoft")) }; upd.Click += (s, e) => c.CheckForUpdate(true); m.Items.Add(upd);
             m.IsOpen = true;
         }
-        // the open page: its tab underlined, or the "..." / gear button lit
+        // the open page's icon is lit (More for the first-run setup)
         void MarkOpen()
         {
-            foreach (var kv in nav) kv.Value.Tag = kv.Key == page ? "on" : null;
-            if (moreBtn != null) moreBtn.Tag = MorePages.Contains(page) || hiddenTabs.Contains(page) ? "on" : null;
-            if (gearBtn != null) gearBtn.Tag = page == "settings" ? "on" : null;
+            foreach (var kv in nav) kv.Value.IsChecked = kv.Key == page;
+            if (moreBtn != null) moreBtn.IsChecked = page == "setup";
+            if (gearBtn != null) gearBtn.IsChecked = page == "settings";
         }
         public void ShowUpdate(string label) { if (updateBtn == null) return; updateBtn.Content = label; updateBtn.Visibility = Visibility.Visible; }
         public void Say(string text)
@@ -208,7 +166,7 @@ namespace HallowVPN
             var state = c.Phase == Phase.On ? "CONNECTED" + (c.Current != null ? " · " + c.Current.Short : "") : c.Phase == Phase.Connecting ? "CONNECTING" : c.Phase == Phase.Disconnecting ? "DISCONNECTING" : c.PausedForGame ? "PAUSED FOR GAME" : "NOT CONNECTED";
             meter.Text = Protocols.Friendly(c.Phase == Phase.On ? c.Proto : c.ProtoFor(false)).ToLowerInvariant() + "  ·  kill switch " + (c.KillSwitchOn ? "on" : "off") + "  ·  " + Split.Label(c.S.SplitMode).ToLowerInvariant();
             if (stateBtn != null)
-            {   // 1.4: the state in the top bar - a coloured dot and a word, on every page
+            {   // 1.4: the state in the status line - a coloured dot and a word, on every page
                 var key = c.Phase == Phase.On ? "Green" : c.Phase == Phase.Off ? (c.PausedForGame ? "Lilac" : "Faint") : "Amber";
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 row.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(4.5), Background = Ui.R(key), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -282,7 +240,7 @@ namespace HallowVPN
             var m = Ui.Muted(text, 12); m.Margin = new Thickness(24, 3, 0, 0); sp.Children.Add(m);
             if (extra != null) sp.Children.Add(extra);
             // 1.4: a surface, no outline; the chosen one a step lighter with the accent edge
-            var b = new Border { Child = sp, Background = on ? Ui.R("PanelHi") : Ui.R("Panel"), BorderBrush = on ? Ui.R("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8), Cursor = System.Windows.Input.Cursors.Hand };
+            var b = new Border { Child = sp, Background = on ? Ui.R("PanelHi") : Ui.R("Panel"), BorderBrush = on ? Ui.R("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8), Cursor = System.Windows.Input.Cursors.Hand };
             if (!on) { b.MouseEnter += (s, e) => b.Background = Ui.R("PanelHi"); b.MouseLeave += (s, e) => b.Background = Ui.R("Panel"); }
             b.MouseLeftButtonUp += (s, e) => pick();
             if (tip != null) b.ToolTip = tip;   // 1.4.1: the technical name, for those who want it
@@ -423,7 +381,7 @@ namespace HallowVPN
             var go = Ui.Ghost(here ? "Connected" : "Connect", () => Act(c.Connect(Target.Parse("server:" + s.Host), true))); go.IsEnabled = can && !here; go.HorizontalAlignment = HorizontalAlignment.Right; go.Margin = new Thickness(0);
             Grid.SetColumn(go, 5); g.Children.Add(go);
             // 1.4: a row on a surface, no outline (the connected one keeps a green edge); lighter under the mouse
-            var row = new Border { Child = g, Background = Ui.R("Panel"), BorderBrush = here ? Ui.R("Green") : Brushes.Transparent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 8, 10, 8), Margin = new Thickness(0, 0, 10, 6) };
+            var row = new Border { Child = g, Background = Ui.R("Panel"), BorderBrush = here ? Ui.R("Green") : Brushes.Transparent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(6, 8, 10, 8), Margin = new Thickness(0, 0, 10, 6) };
             row.MouseEnter += (o, e) => row.Background = Ui.R("PanelHi"); row.MouseLeave += (o, e) => row.Background = Ui.R("Panel");
             return row;
         }
